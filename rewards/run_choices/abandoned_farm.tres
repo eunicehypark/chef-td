@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="RunChoice" format=3 uid="uid://b0h1lhv1i3yvm"]
+
+[ext_resource type="Script" uid="uid://4ky2bvcruo2" path="res://shared/dialogue/dialogue_option.gd" id="1_egpmx"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_ca10n"]
+[ext_resource type="Resource" uid="uid://d1kp5uvv5uyav" path="res://cooking/ingredients/base_ingredient_drop_table.tres" id="2_y0m7n"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="4_5db7j"]
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="4_y0m7n"]
+[ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="5_5db7j"]
+[ext_resource type="Script" uid="uid://bbmu8pf052exf" path="res://rewards/choice_outcome.gd" id="5_ca10n"]
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="7_5db7j"]
+
+[sub_resource type="Resource" id="Resource_k2fum"]
+script = ExtResource("5_ca10n")
+resource_cost_ratio = 0.1
+ingredient_drop_table = ExtResource("2_y0m7n")
+ingredient_table_rolls = 3
+metadata/_custom_type_script = "uid://bbmu8pf052exf"
+
+[sub_resource type="Resource" id="Resource_2iqas"]
+script = ExtResource("1_egpmx")
+label = "Rummage around the pantry"
+reply_speaker = "Hero"
+reply_lines = PackedStringArray("You use some energy to rummage through the crates in the pantry.", "Luckily, there\'re some usable ingredients around here!")
+outcome = SubResource("Resource_k2fum")
+metadata/_custom_type_script = "uid://4ky2bvcruo2"
+
+[sub_resource type="Resource" id="Resource_egpmx"]
+script = ExtResource("1_egpmx")
+label = "Leave"
+reply_lines = PackedStringArray("You decide not to mess with the farm.")
+metadata/_custom_type_script = "uid://4ky2bvcruo2"
+
+[resource]
+script = ExtResource("5_5db7j")
+id = &"abandoned_farm"
+dialogue_options = Array[ExtResource("1_egpmx")]([SubResource("Resource_2iqas"), SubResource("Resource_egpmx")])
+title = "Abandoned Farm"
+subtitle = "A place to stock up"
+speaker = "Hero"
+dialogue_lines = PackedStringArray("There\'s a worn-down farm that appears to have been abandoned for a while.", "Well, there was some creaking inside the barn... What should we do?")
+metadata/_custom_type_script = "uid://cb2xbr4jji8q6"

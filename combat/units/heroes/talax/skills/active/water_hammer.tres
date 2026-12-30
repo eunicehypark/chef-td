@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://ibiw4tdoho42"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_skill_data"]
+
+[resource]
+script = ExtResource("1_skill_data")
+display_name = "Water Hammer"
+skill_id = &"water_hammer"
+behavior_id = &"water_hammer"
+description = "Consumes all stored water to slam a 3x3 area forward, stunning enemies for 1s and dealing damage based on water consumed."
+cast_animation = &"cast_hammer"
+hover_shape = 1
+aoe_radius_cells = 1
+cooldown = 10.0
+damage = 0
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

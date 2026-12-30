@@ -1,0 +1,17 @@
+[gd_scene load_steps=4 format=3 uid="uid://hiimb6oel35j"]
+
+[ext_resource type="PackedScene" uid="uid://me60hnrxlci" path="res://combat/units/towers/tower.tscn" id="1_61r32"]
+[ext_resource type="Texture2D" uid="uid://dvpfg0wi1x3e7" path="res://combat/units/towers/pearly/pearly-ph.png" id="2_fs0on"]
+[ext_resource type="Script" path="res://combat/units/towers/pearly/pearly.gd" id="3_pearly"]
+[ext_resource type="Resource" uid="uid://ofqe0ho313dy" path="res://cooking/ingredients/rare/pearl_shavings.tres" id="4_shavings"]
+
+[node name="Tower" unique_id=737611061 instance=ExtResource("1_61r32")]
+script = ExtResource("3_pearly")
+pearl_shavings = ExtResource("4_shavings")
+
+[node name="Sprite2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="0" unique_id=1760484994]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_fs0on")
+
+[node name="Polygon2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="1" unique_id=26351843]
+visible = false

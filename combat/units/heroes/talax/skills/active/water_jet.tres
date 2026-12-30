@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://dscqo6nfhl8ur"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+display_name = "Water Jet"
+skill_id = &"water_jet"
+behavior_id = &"water_jet"
+description = "Spend 100 water to blast forward across Talax's current row, dealing 25% max HP damage and sweeping every enemy hit to the far edge."
+resource_cost = 100.0
+hover_shape = 1
+range_cells = 99
+cooldown = 12.0
+damage = 0
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

@@ -1,0 +1,216 @@
+[gd_scene format=3 uid="uid://dl4m1e13of6p"]
+
+[ext_resource type="Script" uid="uid://cr31p3p2maj17" path="res://shared/dialogue/dialogue_stage.gd" id="1_dqpof"]
+[ext_resource type="PackedScene" uid="uid://b1qfwy7cgc3ey" path="res://shared/dialogue/dialogue_choice_row.tscn" id="2_bfbxp"]
+
+[sub_resource type="Theme" id="Theme_bfbxp"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_4xuia"]
+bg_color = Color(0.035, 0.105, 0.16, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.16, 0.62, 0.67, 0.7)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 14.0
+content_margin_top = 10.0
+content_margin_right = 14.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dialogue_card"]
+bg_color = Color(0.025, 0.06, 0.11, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.20, 0.72, 0.72, 0.82)
+corner_radius_top_left = 16
+corner_radius_top_right = 16
+corner_radius_bottom_right = 16
+corner_radius_bottom_left = 16
+shadow_color = Color(0, 0, 0, 0.5)
+shadow_size = 10
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_button"]
+bg_color = Color(0.92, 0.60, 0.24, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_hover"]
+bg_color = Color(1, 0.75, 0.34, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_primary_disabled"]
+bg_color = Color(0.16, 0.24, 0.29, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
+
+[node name="CanvasLayer" type="CanvasLayer" unique_id=1357951751]
+layer = 20
+
+[node name="DialogueStage" type="Control" parent="." unique_id=462367687]
+visibility_layer = 524289
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_dqpof")
+choice_row_scene = ExtResource("2_bfbxp")
+hero_portrait_path = NodePath("MarginContainer/VBoxContainer/TopPortraits/HeroPortrait")
+npc_portrait_path = NodePath("MarginContainer/VBoxContainer/TopPortraits/NpcPortrait")
+speaker_label_path = NodePath("MarginContainer/VBoxContainer/Panel/VBox/SpeakerLabel")
+body_label_path = NodePath("MarginContainer/VBoxContainer/Panel/VBox/BodyBox/HBoxContainer/BodyLabel")
+continue_button_path = NodePath("MarginContainer/VBoxContainer/Panel/VBox/BodyBox/HBoxContainer/ContinueButton")
+choices_container_path = NodePath("MarginContainer/VBoxContainer/Panel/VBox/ScrollContainer/ChoicesContainer")
+proceed_button_path = NodePath("MarginContainer/VBoxContainer/Panel/VBox/ProceedRow/ProceedButton")
+
+[node name="OpaqueBackground" type="ColorRect" parent="DialogueStage" unique_id=462367688]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.015, 0.025, 0.06, 0.48)
+
+[node name="MarginContainer" type="MarginContainer" parent="DialogueStage" unique_id=100288039]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 18
+
+[node name="VBoxContainer" type="VBoxContainer" parent="DialogueStage/MarginContainer" unique_id=649257263]
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 0
+
+[node name="TopPortraits" type="HBoxContainer" parent="DialogueStage/MarginContainer/VBoxContainer" unique_id=2084277594]
+layout_mode = 2
+alignment = 1
+
+[node name="HeroPortrait" type="TextureRect" parent="DialogueStage/MarginContainer/VBoxContainer/TopPortraits" unique_id=980265417]
+custom_minimum_size = Vector2(74, 74)
+layout_mode = 2
+expand_mode = 5
+stretch_mode = 5
+
+[node name="Control" type="Control" parent="DialogueStage/MarginContainer/VBoxContainer/TopPortraits" unique_id=1857793605]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="NpcPortrait" type="TextureRect" parent="DialogueStage/MarginContainer/VBoxContainer/TopPortraits" unique_id=478417789]
+custom_minimum_size = Vector2(74, 74)
+layout_mode = 2
+expand_mode = 3
+stretch_mode = 5
+
+[node name="Panel" type="PanelContainer" parent="DialogueStage/MarginContainer/VBoxContainer" unique_id=134014999]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 282)
+custom_maximum_size = Vector2(-1, 320)
+theme_override_styles/panel = SubResource("StyleBoxFlat_dialogue_card")
+
+[node name="VBox" type="VBoxContainer" parent="DialogueStage/MarginContainer/VBoxContainer/Panel" unique_id=955394968]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SpeakerLabel" type="Label" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox" unique_id=1977932714]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.78, 0.39, 1)
+theme_override_font_sizes/font_size = 18
+
+[node name="BodyBox" type="PanelContainer" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox" unique_id=230533901]
+custom_minimum_size = Vector2(0, 58)
+custom_maximum_size = Vector2(-1, 82)
+layout_mode = 2
+theme = SubResource("Theme_bfbxp")
+theme_override_styles/panel = SubResource("StyleBoxFlat_4xuia")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox/BodyBox" unique_id=520526566]
+layout_mode = 2
+
+[node name="BodyLabel" type="RichTextLabel" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox/BodyBox/HBoxContainer" unique_id=1096630059]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 19
+size_flags_vertical = 17
+bbcode_enabled = true
+fit_content = false
+scroll_active = true
+theme_override_colors/default_color = Color(0.91, 0.96, 0.96, 1)
+theme_override_font_sizes/normal_font_size = 19
+minimum_font_size = 14
+
+[node name="ContinueButton" type="Button" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox/BodyBox/HBoxContainer" unique_id=1274989315]
+layout_mode = 2
+size_flags_vertical = 8
+text = "Continue"
+theme_override_colors/font_color = Color(0.04, 0.07, 0.10, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_primary_disabled")
+
+[node name="ScrollContainer" type="ScrollContainer" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox" unique_id=1848815464]
+custom_minimum_size = Vector2(0, 126)
+custom_maximum_size = Vector2(-1, 132)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="ChoicesContainer" type="VBoxContainer" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox/ScrollContainer" unique_id=2042055077]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="ProceedRow" type="HBoxContainer" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox" unique_id=2048541836]
+layout_mode = 2
+size_flags_vertical = 8
+mouse_filter = 2
+alignment = 1
+
+[node name="ProceedButton" type="Button" parent="DialogueStage/MarginContainer/VBoxContainer/Panel/VBox/ProceedRow" unique_id=612743131]
+custom_minimum_size = Vector2(150, 32)
+layout_mode = 2
+size_flags_vertical = 8
+text = "Proceed"
+theme_override_colors/font_color = Color(0.04, 0.07, 0.10, 1)
+theme_override_font_sizes/font_size = 16
+theme_override_styles/normal = SubResource("StyleBoxFlat_primary_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_primary_hover")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_primary_disabled")

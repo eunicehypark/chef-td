@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TowerDropTable" format=3 uid="uid://1ww65b3sw61d"]
+
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="1_upplc"]
+[ext_resource type="Resource" uid="uid://bqahedn7e7m5p" path="res://combat/units/towers/pearly/pearly.tres" id="2_hbjca"]
+[ext_resource type="Script" uid="uid://bfrxd5lqakoad" path="res://combat/tables/tower_drop_table.gd" id="2_hr8vy"]
+[ext_resource type="Resource" uid="uid://d3csbjqjx0t18" path="res://combat/units/towers/pom/pom_tower.tres" id="3_hbjca"]
+[ext_resource type="Resource" uid="uid://clgaqomh5jyt2" path="res://combat/units/towers/mixie/mixie.tres" id="4_mixie"]
+
+[resource]
+script = ExtResource("2_hr8vy")
+pool = Array[ExtResource("1_upplc")]([ExtResource("2_hbjca"), ExtResource("3_hbjca"), ExtResource("4_mixie")])
+metadata/_custom_type_script = "uid://bfrxd5lqakoad"

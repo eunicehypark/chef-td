@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://cack12ylbn6op"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_f12fs"]
+
+[resource]
+script = ExtResource("1_f12fs")
+display_name = "Three Hits"
+description = "Every 3rd hit deals bonus damage based on max HP."
+kind = 1
+passive_id = &"three_hits"
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

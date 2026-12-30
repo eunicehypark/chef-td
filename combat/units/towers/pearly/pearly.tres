@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://bqahedn7e7m5p"]
+
+[ext_resource type="Texture2D" uid="uid://dvpfg0wi1x3e7" path="res://combat/units/towers/pearly/pearly-ph.png" id="1_15qmh"]
+[ext_resource type="PackedScene" uid="uid://bnexs6bhior1y" path="res://combat/units/towers/pearly/pearly_projectile.tscn" id="2_l4x4g"]
+[ext_resource type="PackedScene" uid="uid://hiimb6oel35j" path="res://combat/units/towers/pearly/pearly.tscn" id="3_l4x4g"]
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="3_l5b24"]
+[ext_resource type="Script" uid="uid://bd638e3mh1h0c" path="res://combat/tables/unit_stats.gd" id="4_lyacp"]
+
+[sub_resource type="Resource" id="Resource_wjrpx"]
+script = ExtResource("4_lyacp")
+max_hp = 40
+hp_regen = 0.1
+attack_damage = 80
+attack_range = 1000.0
+metadata/_custom_type_script = "uid://bd638e3mh1h0c"
+
+[resource]
+script = ExtResource("3_l5b24")
+id = &"pearly"
+behavior_id = &"pearly"
+display_name = "Pearly"
+description = "Sentient clam whose entire purpose is to keep its large, perfect pearl safe. It is somehow able to control the movement of the pearl up to a certain radius, and uses it to mow down anyone who dares to get close."
+icon = ExtResource("1_15qmh")
+scene = ExtResource("3_l4x4g")
+stats = SubResource("Resource_wjrpx")
+fire_interval = 5.0
+projectile_scene = ExtResource("2_l4x4g")
+metadata/_custom_type_script = "uid://dvcpsl31conjf"

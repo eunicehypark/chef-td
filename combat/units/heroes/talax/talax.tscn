@@ -1,0 +1,48 @@
+[gd_scene format=3 uid="uid://c1vsfl4ngmcly"]
+
+[ext_resource type="PackedScene" uid="uid://cv8t372r8lt5y" path="res://combat/scenes/hero.tscn" id="1_o12lq"]
+[ext_resource type="Script" uid="uid://bqauqk5vycj3k" path="res://combat/units/heroes/talax/talax.gd" id="2_ges0j"]
+[ext_resource type="Resource" uid="uid://2rpiwgay1mcq" path="res://combat/units/heroes/talax/talax_stats.tres" id="2_j4hej"]
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="3_ges0j"]
+[ext_resource type="Resource" uid="uid://buwir1aa1ejaw" path="res://combat/units/heroes/talax/skills/lane_blast.tres" id="4_ieb51"]
+[ext_resource type="Resource" uid="uid://cack12ylbn6op" path="res://combat/units/heroes/talax/skills/three_hits.tres" id="5_xgkwh"]
+[ext_resource type="Resource" uid="uid://ibiw4tdoho42" path="res://combat/units/heroes/talax/skills/active/water_hammer.tres" id="6_oirxi"]
+[ext_resource type="Resource" uid="uid://xc2qj5wpgwpb" path="res://combat/units/heroes/talax/skills/active/moisturized.tres" id="7_50u1c"]
+[ext_resource type="Resource" uid="uid://dscqo6nfhl8ur" path="res://combat/units/heroes/talax/skills/active/water_jet.tres" id="8_m7q73"]
+[ext_resource type="Resource" uid="uid://bfvdooyftpwra" path="res://combat/units/heroes/talax/skills/active/water_you_doing.tres" id="9_vords"]
+[ext_resource type="Resource" uid="uid://cln0f8r5eq01t" path="res://combat/units/heroes/talax/skills/passive/bigger_gauntlets.tres" id="10_d3obx"]
+[ext_resource type="Resource" uid="uid://b4a1xtfo06w6d" path="res://combat/units/heroes/talax/skills/passive/i_suck.tres" id="11_xjqo5"]
+[ext_resource type="Resource" uid="uid://c6wfqr6bj0tck" path="res://combat/units/heroes/talax/skills/passive/osmosis.tres" id="12_cvscf"]
+[ext_resource type="Resource" uid="uid://dhubad33hj1g" path="res://combat/units/heroes/talax/skills/passive/water_gang.tres" id="13_7spws"]
+[ext_resource type="Texture2D" uid="uid://bfobwosubkrs" path="res://combat/units/heroes/talax/talax_sprite-ph.bmp" id="15_xjqo5"]
+
+[node name="Talax" unique_id=1955658690 instance=ExtResource("1_o12lq")]
+script = ExtResource("2_ges0j")
+max_water = 200.0
+third_hit_hp_ratio = 0.15
+water_hammer_damage_per_water = 1.0
+water_jet_dash_distance_px = 180.0
+water_jet_max_hp_pct = 0.25
+wave_knockback_px = 140.0
+wave_stun_duration = 1.0
+hammer_stun_duration = 1.0
+siphon_interval = 5.0
+siphon_amount = 10.0
+skill_pool = Array[ExtResource("3_ges0j")]([ExtResource("4_ieb51"), ExtResource("5_xgkwh")])
+active_skills = Array[ExtResource("3_ges0j")]([ExtResource("6_oirxi"), ExtResource("7_50u1c"), ExtResource("8_m7q73"), ExtResource("9_vords")])
+passive_skills = Array[ExtResource("3_ges0j")]([ExtResource("10_d3obx"), ExtResource("11_xjqo5"), ExtResource("12_cvscf"), ExtResource("13_7spws")])
+unit_name = "Talax"
+stats = ExtResource("2_j4hej")
+
+[node name="Body" parent="Visuals" parent_id_path=PackedInt32Array(1769214531) index="0" unique_id=1769214532]
+texture = ExtResource("15_xjqo5")
+flip_h = true
+
+[node name="Polygon2D" parent="Visuals/Body" index="0" unique_id=1578460210]
+visible = false
+
+[node name="HealthBar" parent="." index="4" unique_id=771683866]
+custom_minimum_size = Vector2(56, 8)
+offset_top = -48.0
+offset_bottom = -40.0
+pivot_offset = Vector2(28, 4)

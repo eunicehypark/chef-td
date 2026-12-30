@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://c6wfqr6bj0tck"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+display_name = "Osmosis"
+skill_id = &"osmosis"
+behavior_id = &"osmosis"
+description = "Overflow water is redirected into a decaying shield on the nearest ally."
+kind = 1
+passive_id = &"osmosis"
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

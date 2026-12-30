@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://0tcxc42h7kq1"]
+
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="1_gn0ik"]
+[ext_resource type="Texture2D" uid="uid://mf3yvq47cowv" path="res://cooking/ingredients/common/jagged_kelp.png" id="1_xu4ea"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_xu4ea"]
+
+[sub_resource type="Resource" id="Resource_pyh0o"]
+script = ExtResource("1_gn0ik")
+operation = 0
+metadata/_custom_type_script = "uid://dadb04nqsjqbx"
+
+[resource]
+script = ExtResource("2_xu4ea")
+id = &"jagged_kelp"
+display_name = "Jagged Kelp"
+icon = ExtResource("1_xu4ea")
+description = "A piece of kelp so jagged that it was being used as a weapon. It's too sharp to eat raw, but it might soften up in a nice stew."
+modifiers = Array[ExtResource("1_gn0ik")]([SubResource("Resource_pyh0o")])
+metadata/_custom_type_script = "uid://ebsvintsv5pl"

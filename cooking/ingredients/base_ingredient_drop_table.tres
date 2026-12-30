@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="IngredientDropTable" format=3 uid="uid://d1kp5uvv5uyav"]
+
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="1_dbbg0"]
+[ext_resource type="Resource" uid="uid://b7rc5qtpxfdnu" path="res://cooking/ingredients/base_ingredient_catalog.tres" id="1_j3cyu"]
+[ext_resource type="Script" uid="uid://cxmoeyeth2anc" path="res://cooking/tables/ingredient_drop_table.gd" id="2_j3cyu"]
+
+[resource]
+script = ExtResource("2_j3cyu")
+catalog = ExtResource("1_j3cyu")
+common_chance = 1.0
+metadata/_custom_type_script = "uid://cxmoeyeth2anc"

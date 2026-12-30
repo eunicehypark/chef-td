@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RunChoiceCatalog" load_steps=6 format=3]
+
+[ext_resource type="Script" uid="uid://cecr7bdr27dba" path="res://rewards/run_choice_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/brine_pantry.tres" id="3_pantry"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/driftwood_armory.tres" id="4_armory"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/sea_glass_cache.tres" id="5_glass"]
+
+[resource]
+script = ExtResource("1_catalog")
+choices = Array[ExtResource("2_choice")]([ExtResource("3_pantry"), ExtResource("4_armory"), ExtResource("5_glass")])

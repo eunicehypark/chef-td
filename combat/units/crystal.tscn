@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://ckes55nijq1n4"]
+
+[ext_resource type="Script" uid="uid://c0q16bxx3atuq" path="res://combat/units/crystal.gd" id="1_r3hdd"]
+[ext_resource type="PackedScene" uid="uid://5g5ctdnbh48n" path="res://ui/health_bar.tscn" id="2_w6elt"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(56, 68)
+
+[node name="Crystal" type="Node2D" unique_id=1953441008 groups=["crystal"]]
+script = ExtResource("1_r3hdd")
+unit_name = "Soul Crystal"
+
+[node name="Visuals" type="Node2D" parent="." unique_id=948729933]
+
+[node name="Body" type="Node2D" parent="Visuals" unique_id=1948729933]
+
+[node name="Polygon2D" type="Polygon2D" parent="Visuals/Body" unique_id=563342015]
+polygon = PackedVector2Array(0, -34, -26, 0, -4, 34, 26, 0)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visuals" unique_id=-1346237363]
+
+[node name="HurtboxArea" type="Area2D" parent="." unique_id=1948729934]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxArea" unique_id=1948729935]
+shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="HealthBar" parent="." unique_id=771683866 instance=ExtResource("2_w6elt")]

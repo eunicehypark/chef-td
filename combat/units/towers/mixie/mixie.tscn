@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://c5hcownwnmdx3"]
+
+[ext_resource type="PackedScene" uid="uid://me60hnrxlci" path="res://combat/units/towers/tower.tscn" id="1_tower"]
+[ext_resource type="Texture2D" uid="uid://b60frdq0s3kdv" path="res://combat/units/towers/mixie/mixie-ph-sprite.png" id="3_kdg78"]
+[ext_resource type="Script" uid="uid://dao5ae6n6oh3u" path="res://combat/units/towers/mixie/mixie.gd" id="3_script"]
+
+[node name="Tower" unique_id=838536737 instance=ExtResource("1_tower")]
+script = ExtResource("3_script")
+punch_knockback_px = 24.0
+lightning_repeat_distance_tolerance = 0.35
+tentacle_color = Color(0.4, 0.94, 0.88, 1)
+lightning_color = Color(0.53, 0.86, 1, 1)
+
+[node name="Sprite2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="0" unique_id=1760484994]
+texture = ExtResource("3_kdg78")
+
+[node name="Polygon2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="1" unique_id=26351843]
+visible = false

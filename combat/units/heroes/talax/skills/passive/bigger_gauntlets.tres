@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://cln0f8r5eq01t"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+display_name = "Bigger Gauntlets"
+skill_id = &"bigger_gauntlets"
+behavior_id = &"bigger_gauntlets"
+description = "Basic attacks consume 10% of current water to deal magic splash damage around the target."
+kind = 1
+passive_id = &"bigger_gauntlets"
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

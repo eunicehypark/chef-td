@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://ofqe0ho313dy"]
+
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="1_4rs3l"]
+[ext_resource type="Texture2D" uid="uid://65o2n8b5ovkp" path="res://cooking/ingredients/rare/pearl_shavings-ph.png" id="1_i4jua"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_i4jua"]
+
+[resource]
+script = ExtResource("2_i4jua")
+id = &"pearl_shavings"
+display_name = "Pearl Shavings"
+icon = ExtResource("1_i4jua")
+description = "Gleaming shavings that came off of Pearly's prized pearl. Pearly insists that it'll be useful later, so... let's keep it for now?"
+metadata/_custom_type_script = "uid://ebsvintsv5pl"

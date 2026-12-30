@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://dai0ieeowvxj1"]
+
+[ext_resource type="Script" uid="uid://cuii0xjgg70qu" path="res://board/board.gd" id="1_s78fa"]
+[ext_resource type="PackedScene" uid="uid://c1vsfl4ngmcly" path="res://combat/units/heroes/talax/talax.tscn" id="2_jnyf0"]
+
+[node name="Board" type="Node2D" unique_id=908330086]
+script = ExtResource("1_s78fa")
+hero_scene = ExtResource("2_jnyf0")
+
+[node name="Towers" type="Node2D" parent="." unique_id=2112447176]
+
+[node name="Units" type="Node2D" parent="." unique_id=1825834007]

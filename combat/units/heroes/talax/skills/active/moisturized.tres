@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://xc2qj5wpgwpb"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_h6dgj"]
+
+[resource]
+script = ExtResource("1_h6dgj")
+display_name = "Moisturized"
+skill_id = &"moisturized"
+behavior_id = &"moisturized"
+description = "Spend 25% of max water to heal and gain temporary HP regen and flat damage reduction."
+target_shape = 2
+requires_target_cell = false
+cooldown = 10.0
+damage = 0
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

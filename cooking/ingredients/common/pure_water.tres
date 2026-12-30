@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://bj4ru7yyi3vl1"]
+
+[ext_resource type="Texture2D" uid="uid://bmbnwl7ue82ms" path="res://cooking/dishes/pure_water-ph.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="2_aa2ji"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+
+[resource]
+script = ExtResource("2_ingredient")
+id = &"pure_water"
+display_name = "Pure Water"
+icon = ExtResource("1_icon")
+description = "Water purified by Talax in a vial. A clean foundation for future recipes."
+hero_id = &"talax"
+can_drop_from_enemies = false

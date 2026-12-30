@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://c6fpfdmp7bt62"]
+
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="1_i75vm"]
+[ext_resource type="Texture2D" uid="uid://b75ki0aj0hte2" path="res://cooking/ingredients/rare/mysid_shrimp_ing-ph.png" id="1_s0qkl"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_s0qkl"]
+
+[sub_resource type="Resource" id="Resource_i75vm"]
+script = ExtResource("1_i75vm")
+operation = 0
+value = 50.0
+metadata/_custom_type_script = "uid://dadb04nqsjqbx"
+
+[sub_resource type="Resource" id="Resource_s0qkl"]
+script = ExtResource("1_i75vm")
+stat_name = &"max_hp"
+operation = 0
+value = 180.0
+metadata/_custom_type_script = "uid://dadb04nqsjqbx"
+
+[resource]
+script = ExtResource("2_s0qkl")
+id = &"mysid_shrimp_ing"
+display_name = "POM™ ORGANIC MYSID"
+icon = ExtResource("1_s0qkl")
+description = "Organic Free-Range Grass-fed Cruelty-free FRESH mysis shrimp straight from the beautiful, bountiful ranches of POM™. The shrimp died of natural causes. I think."
+rarity = 1
+modifiers = Array[ExtResource("1_i75vm")]([SubResource("Resource_i75vm"), SubResource("Resource_s0qkl")])
+metadata/_custom_type_script = "uid://ebsvintsv5pl"

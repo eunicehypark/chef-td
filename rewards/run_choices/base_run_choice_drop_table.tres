@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RunChoiceDropTable" format=3 uid="uid://d4fx4e7rvdknb"]
+
+[ext_resource type="Resource" uid="uid://yt10ey53awcj" path="res://rewards/run_choices/base_run_choice_catalog.tres" id="1_67dii"]
+[ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="1_h3631"]
+[ext_resource type="Script" uid="uid://wdwxmfv2bk81" path="res://rewards/run_choice_drop_table.gd" id="2_67dii"]
+
+[resource]
+script = ExtResource("2_67dii")
+catalog = ExtResource("1_67dii")
+metadata/_custom_type_script = "uid://wdwxmfv2bk81"

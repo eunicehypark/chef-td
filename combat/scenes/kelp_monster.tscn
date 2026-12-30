@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" uid="uid://genericboss" path="res://combat/scenes/boss.tscn" id="1_boss"]
+
+[node name="KelpMonster" instance=ExtResource("1_boss")]
+boss_max_hp = 650
+boss_basic_projectile_damage = 38
+boss_basic_attack_interval = 2.5
+boss_basic_attack_all_lanes = true
+boss_scale = 1.65
+contact_damage = 38
+unit_name = "Kelp Monster"
+
+[node name="Sprite2D" parent="Visuals/Body" index="1"]
+modulate = Color(0.33, 0.72, 0.37, 1)

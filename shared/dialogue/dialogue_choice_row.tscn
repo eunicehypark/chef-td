@@ -1,0 +1,88 @@
+[gd_scene format=3 uid="uid://b1qfwy7cgc3ey"]
+
+[ext_resource type="Script" uid="uid://bo8h7um84evhk" path="res://shared/dialogue/dialogue_choice_row.gd" id="1_nokxp"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_normal"]
+bg_color = Color(0.06, 0.15, 0.21, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.18, 0.43, 0.49, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_hover"]
+bg_color = Color(0.10, 0.28, 0.32, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.35, 0.88, 0.82, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_pressed"]
+bg_color = Color(0.23, 0.35, 0.25, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.98, 0.76, 0.35, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_choice_disabled"]
+bg_color = Color(0.055, 0.075, 0.09, 0.82)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="DialogueChoiceRow" type="PanelContainer" unique_id=1560504804]
+custom_minimum_size = Vector2(0, 36)
+script = ExtResource("1_nokxp")
+
+[node name="SelectButton" type="Button" parent="." unique_id=1289463825]
+layout_mode = 2
+size_flags_horizontal = 17
+size_flags_vertical = 17
+toggle_mode = true
+flat = true
+theme_override_styles/normal = SubResource("StyleBoxFlat_choice_normal")
+theme_override_styles/hover = SubResource("StyleBoxFlat_choice_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_choice_pressed")
+theme_override_styles/hover_pressed = SubResource("StyleBoxFlat_choice_pressed")
+theme_override_styles/disabled = SubResource("StyleBoxFlat_choice_disabled")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=531019925]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="PromptLabel" type="RichTextLabel" parent="HBoxContainer" unique_id=1837914975]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+theme_override_font_sizes/normal_font_size = 17
+
+[node name="TagLabel" type="RichTextLabel" parent="HBoxContainer" unique_id=528005698]
+custom_minimum_size = Vector2(220, 0)
+layout_mode = 2
+size_flags_horizontal = 8
+mouse_filter = 2
+bbcode_enabled = true
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_colors/default_color = Color(0.60, 0.88, 0.78, 1)
+theme_override_font_sizes/normal_font_size = 15

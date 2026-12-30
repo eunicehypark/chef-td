@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="RunChoiceCatalog" load_steps=6 format=3]
+
+[ext_resource type="Script" uid="uid://cecr7bdr27dba" path="res://rewards/run_choice_catalog.gd" id="1_catalog"]
+[ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="2_choice"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/tangled_kelp.tres" id="3_tangled"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/tidepool_larder.tres" id="4_tidepool"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/saltwater_shelter.tres" id="5_shelter"]
+
+[resource]
+script = ExtResource("1_catalog")
+choices = Array[ExtResource("2_choice")]([ExtResource("3_tangled"), ExtResource("4_tidepool"), ExtResource("5_shelter")])

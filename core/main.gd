@@ -1,0 +1,1296 @@
+## Coordinates the main gameplay loop, HUD bindings, cooking/combat controllers, and full run resets.
+class_name MainGame
+extends Node
+
+@export var ui_hud: UIHud
+@export var board: Board
+@export var board_drop_zone: BoardDropZone
+@export var skill_bar: SkillBar
+@export var arena_layout: ArenaLayout
+@export var dialogue_stage: DialogueStage
+
+@export var combat_controller: CombatController
+@export var events_controller: EventsController
+@export var setup_controller: SetupController
+@export var trail_controller: TrailController
+@export var tooltip_controller: UnitTooltipController
+
+@export var cooking_window: CookingWindow
+@export var cooking_controller: CookingController
+@export var dish_catalog: DishCatalog
+@export var apparatus_catalog: ApparatusCatalog
+@export var ingredient_catalog: IngredientCatalog
+@export var fallback_dish: DishData
+
+@export_category("Debug")
+## Temporary feeding-test aid. Disable before a production build.
+@export var debug_start_with_infinite_tasteless_stew: bool = true
+## Explicit test dish; falls back to [member fallback_dish] when left empty.
+@export var debug_tasteless_stew: DishData
+@export var debug_dev_mode_enabled: bool = true
+
+@export_file("*.tres", "*.res") var dish_catalog_path: String = ""
+@export_file("*.tres", "*.res") var apparatus_catalog_path: String = ""
+@export_file("*.tres", "*.res") var ingredient_catalog_path: String = ""
+
+@export var tower_inventory_window: CanvasLayer
+@export var reward_window: CanvasLayer
+@export var victory_layer: CanvasLayer
+@export var victory_retry_button: BaseButton
+
+@export var hero_portrait: Texture2D
+@export var npc_portrait: Texture2D
+@export var hero_id: StringName = &"hero"
+
+@export var hud_left_reserve: float = 140.0
+@export var hud_top_reserve: float = 104.0
+@export var hud_bottom_reserve: float = 72.0
+@export var hud_right_reserve: float = 160.0
+
+@export var blocked_hero_cols: PackedInt32Array = []
+@export var blocked_hero_rows: PackedInt32Array = []
+
+var run_state: RunState = RunState.new()
+var ingredient_pouch: IngredientPouch
+var _drop_fly_controller: DropFlyController
+var apparatus_pouch: ApparatusPouch
+var dish_pouch: DishPouch
+var _dev_item_panel: DevItemPanel
+
+var _ui: StageBootstrapper.UIBindings
+var _run_profile: RunProfile
+var _resetting: bool = false
+var _inspector: UnitInspectionController = UnitInspectionController.new()
+var _pending_trail_kind: int = -1
+var _pending_wave_hint: int = -1
+var _pending_button_label: String = "Start Wave"
+var _awaiting_wave_continue: bool = false
+
+func get_hud() -> UIHud:
+	return _ui.hud if (_ui != null and _ui.hud != null) else ui_hud
+
+func _ready() -> void:
+	_bootstrap_ui()
+	_bind_board()
+	_bind_tooltip()
+	_bind_trail_controller()
+	_connect_viewport_resize()
+	_perform_full_reset()
+
+func _process(_delta: float) -> void:
+	if tooltip_controller != null:
+		tooltip_controller.tick()
+
+func _unhandled_input(event: InputEvent) -> void:
+	if debug_dev_mode_enabled and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		_toggle_dev_item_panel()
+		get_viewport().set_input_as_handled()
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		if event.keycode == KEY_C:
+			_on_cook_pressed()
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_T:
+			_on_tower_pressed()
+			get_viewport().set_input_as_handled()
+			return
+
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
+		_dismiss_inspection_if_clicked_outside(event.position)
+
+	if _awaiting_wave_continue:
+		# The board is intentionally locked here, but frozen units should remain
+		# inspectable while the player decides when to continue.
+		if event.is_action_pressed("ui_cancel"):
+			_close_overlays_and_inspector()
+			get_viewport().set_input_as_handled()
+			return
+		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+			if _try_inspect_hovered_unit():
+				get_viewport().set_input_as_handled()
+				return
+		get_viewport().set_input_as_handled()
+		return
+
+	if setup_controller != null and setup_controller.handle_unhandled_input(event):
+		get_viewport().set_input_as_handled()
+		return
+
+	if cooking_controller != null and cooking_controller.is_feeding:
+		if event is InputEventMouseButton and event.pressed:
+			if event.button_index == MOUSE_BUTTON_LEFT:
+				var world_pos: Vector2 = (
+					board.get_global_mouse_position()
+					if board != null
+					else (get_viewport().get_canvas_transform().affine_inverse() * event.position)
+				)
+				if cooking_controller.try_feed_at_world_pos(world_pos):
+					get_viewport().set_input_as_handled()
+			elif event.button_index == MOUSE_BUTTON_RIGHT:
+				cooking_controller.cancel_feed_selection()
+				get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_cancel"):
+			if setup_controller != null:
+				setup_controller.cancel_feed_and_close_cooking_window()
+			else:
+				cooking_controller.cancel_feed_selection()
+				if cooking_window != null and cooking_window.visible:
+					cooking_window.close_window()
+			get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("ui_cancel"):
+		if _try_cancel_active_skill_cast():
+			get_viewport().set_input_as_handled()
+			return
+		if _close_overlays_and_inspector():
+			get_viewport().set_input_as_handled()
+			return
+
+	if event is InputEventKey and event.pressed and not event.echo:
+		if not _is_tooltip_blocked() and board != null and not board.game_over:
+			var delta_row := 0
+			if event.keycode == KEY_UP:
+				delta_row = -1
+			elif event.keycode == KEY_DOWN:
+				delta_row = 1
+			if delta_row != 0 and board.step_hero_lane(delta_row, Board.LOCAL_PLAYER_ID):
+				get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton and event.pressed and not _is_tooltip_blocked() and board != null and not board.game_over:
+		var delta_row := 0
+		if event.button_index == MOUSE_BUTTON_WHEEL_UP:
+			delta_row = -1
+		elif event.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			delta_row = 1
+		if delta_row != 0 and board.step_hero_lane(delta_row, Board.LOCAL_PLAYER_ID):
+			get_viewport().set_input_as_handled()
+			return
+
+	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		if _try_cancel_active_skill_cast():
+			get_viewport().set_input_as_handled()
+			return
+		if _try_inspect_hovered_unit():
+			get_viewport().set_input_as_handled()
+
+func _is_unit_inspector_visible() -> bool:
+	var hud := get_hud()
+	return hud != null and hud.unit_inspector_panel != null and is_instance_valid(hud.unit_inspector_panel) and hud.unit_inspector_panel.visible
+
+func _close_overlays_and_inspector() -> bool:
+	var did_close := false
+	if cooking_window != null and cooking_window.visible:
+		cooking_window.close_window()
+		did_close = true
+	if tower_inventory_window != null and tower_inventory_window.visible:
+		if tower_inventory_window.has_method("close_window"):
+			tower_inventory_window.call("close_window")
+		else:
+			tower_inventory_window.visible = false
+		did_close = true
+	if _is_unit_inspector_visible():
+		if _inspector != null:
+			_inspector.clear()
+		else:
+			var hud := get_hud()
+			if hud != null:
+				hud.clear_unit_inspection()
+		did_close = true
+	return did_close
+
+func _dismiss_inspection_if_clicked_outside(viewport_position: Vector2) -> void:
+	if not _is_unit_inspector_visible():
+		return
+	var hud := get_hud()
+	var panel := hud.unit_inspector_panel
+	if panel.get_global_rect().has_point(viewport_position):
+		return
+	if _inspector != null:
+		_inspector.clear()
+	else:
+		hud.clear_unit_inspection()
+
+func _toggle_dev_item_panel() -> void:
+	if _dev_item_panel == null or not is_instance_valid(_dev_item_panel):
+		_dev_item_panel = DevItemPanel.new()
+		_dev_item_panel.name = "DevItemPanelLayer"
+		add_child(_dev_item_panel)
+		_dev_item_panel.visible = false
+	_dev_item_panel.configure(
+		ingredient_catalog,
+		apparatus_catalog,
+		dish_catalog,
+		ingredient_pouch,
+		apparatus_pouch,
+		dish_pouch,
+		cooking_controller
+	)
+	_dev_item_panel.visible = not _dev_item_panel.visible
+
+## Opens (or clears) the unit inspector for the current world hover target.
+## This deliberately remains available during the post-wave Continue pause.
+func _try_inspect_hovered_unit() -> bool:
+	if _is_tooltip_blocked():
+		return false
+	var hovered: Unit = tooltip_controller.get_hovered_unit() if tooltip_controller != null else null
+	if tooltip_controller != null:
+		hovered = tooltip_controller.get_unit_at_world(board.get_global_mouse_position()) if board != null else hovered
+	if hovered != null and is_instance_valid(hovered):
+		_inspector.inspect_unit(hovered)
+		return true
+	if _inspector != null:
+		_inspector.clear()
+		return true
+	return false
+
+func _try_cancel_active_skill_cast() -> bool:
+	if combat_controller != null and combat_controller.has_method("cancel_skill_targeting"):
+		if bool(combat_controller.call("cancel_skill_targeting")):
+			return true
+
+	var cancelled := false
+	if skill_bar != null:
+		var targeting := false
+		if "targeting_slot" in skill_bar:
+			targeting = int(skill_bar.get("targeting_slot")) >= 0
+		if targeting and skill_bar.has_method("cancel_targeting"):
+			skill_bar.call("cancel_targeting")
+			cancelled = true
+		for method_name in [&"clear_selection", &"deselect_all", &"cancel_selection"]:
+			if skill_bar.has_method(method_name):
+				skill_bar.call(method_name)
+				cancelled = true
+				break
+
+	if board != null and not board.skill_preview_cells.is_empty():
+		board.clear_skill_preview()
+		cancelled = true
+
+	return cancelled
+
+func _disable_arrow_focus_on_controls(root: Node) -> void:
+	if root == null:
+		return
+	if root is BaseButton:
+		(root as Control).focus_mode = Control.FOCUS_NONE
+	for child in root.get_children():
+		_disable_arrow_focus_on_controls(child)
+
+func _release_button_focus() -> void:
+	var vp := get_viewport()
+	if vp == null:
+		return
+	var focused := vp.gui_get_focus_owner()
+	if focused is BaseButton:
+		focused.release_focus()
+
+func _resolve_hero_portrait(hero_node: Node) -> Texture2D:
+	if hero_node != null and is_instance_valid(hero_node):
+		if hero_node.has_method("get_portrait"):
+			var method_tex: Variant = hero_node.call("get_portrait")
+			if method_tex is Texture2D and method_tex != null:
+				return method_tex as Texture2D
+
+		for prop in [&"portrait", &"hero_portrait", &"icon", &"avatar"]:
+			if prop in hero_node:
+				var val: Variant = hero_node.get(prop)
+				if val is Texture2D and val != null:
+					return val as Texture2D
+
+		if "stats" in hero_node and hero_node.stats != null:
+			for stat_prop in [&"portrait", &"icon"]:
+				if stat_prop in hero_node.stats:
+					var stat_tex: Variant = hero_node.stats.get(stat_prop)
+					if stat_tex is Texture2D and stat_tex != null:
+						return stat_tex as Texture2D
+
+	return hero_portrait
+
+func _sync_hero_portraits(hero_node: Node) -> void:
+	var resolved := _resolve_hero_portrait(hero_node)
+	if resolved != null:
+		hero_portrait = resolved
+
+	if _inspector != null:
+		_inspector.set_fallback_portrait(hero_portrait)
+
+	var target_hud := get_hud()
+	if target_hud != null:
+		if "hero_portrait" in target_hud:
+			target_hud.set("hero_portrait", resolved)
+		if target_hud.has_method("set_hero_portrait"):
+			target_hud.call("set_hero_portrait", resolved)
+
+	if _ui != null and _ui.dialogue_stage != null:
+		_ui.dialogue_stage.set_portraits(resolved, npc_portrait, hero_id)
+
+func _bootstrap_ui() -> void:
+	if ui_hud != null and dialogue_stage != null and ui_hud.dialogue_stage == null:
+		ui_hud.dialogue_stage = dialogue_stage
+
+	_ui = StageBootstrapper.bind_hud(
+		ui_hud,
+		Callable(self, "_on_cook_pressed"),
+		Callable(self, "_on_tower_pressed"),
+		Callable(self, "_on_reset_pressed"),
+		Callable(self, "_on_skill_pressed"),
+		Callable(self, "_on_stage_choice_selected"),
+		Callable(self, "_on_stage_inline_reward_selected"),
+		Callable(self, "_on_stage_proceed_pressed"),
+		Callable(self, "_on_stage_closed"),
+		run_state
+	)
+	if _ui != null and _ui.hud != null:
+		var slot_cb := Callable(self, "_on_arena_slot_resized")
+		if not _ui.hud.arena_slot_resized.is_connected(slot_cb):
+			_ui.hud.arena_slot_resized.connect(slot_cb)
+		if not _ui.hud.start_wave_pressed.is_connected(_on_start_wave_pressed):
+			_ui.hud.start_wave_pressed.connect(_on_start_wave_pressed)
+		if skill_bar == null and "skill_bar" in _ui.hud and _ui.hud.skill_bar is SkillBar:
+			skill_bar = _ui.hud.skill_bar as SkillBar
+		if skill_bar != null and not skill_bar.skill_unlocked.is_connected(_on_skill_unlocked):
+			skill_bar.skill_unlocked.connect(_on_skill_unlocked)
+		if _ui.hud.has_method("bind_run_state"):
+			_ui.hud.bind_run_state(run_state)
+
+	var target_hud := get_hud()
+	_disable_arrow_focus_on_controls(target_hud)
+	_disable_arrow_focus_on_controls(skill_bar)
+
+	if _inspector != null:
+		_inspector.setup(target_hud, hero_portrait, Callable(self, "_resolve_hero_portrait"))
+
+	if _ui != null and _ui.dialogue_stage != null:
+		_ui.dialogue_stage.set_portraits(hero_portrait, npc_portrait, hero_id)
+		var stage_formatter := _ui.dialogue_stage.formatter
+		if stage_formatter != null:
+			stage_formatter.use_bbcode = _ui.dialogue_stage.use_bbcode
+			stage_formatter.tag_separator = " · "
+			_ui.dialogue_stage.set_tag_formatter(func(opt: Variant) -> String:
+				return stage_formatter.build_option_tag(opt, {
+					"in_run": true,
+					"hero_name": String(hero_id),
+					"tower_count": board.tower_inventory.size() if board != null else 0,
+					"currency": _run_profile.currency if (_run_profile != null and "currency" in _run_profile) else 0,
+				})
+			)
+
+	call_deferred("_sync_dialogue_stage_to_arena")
+
+func _bind_board() -> void:
+	if board == null:
+		push_warning("[MainGame] Board reference is not assigned.")
+		return
+
+	if board_drop_zone != null:
+		board_drop_zone.board = board
+
+	if not board.hero_moved.is_connected(_on_board_hero_moved):
+		board.hero_moved.connect(_on_board_hero_moved)
+	if not board.tower_adjusted.is_connected(_on_board_tower_adjusted):
+		board.tower_adjusted.connect(_on_board_tower_adjusted)
+	if not board.tower_inventory_changed.is_connected(_on_board_tower_inventory_changed):
+		board.tower_inventory_changed.connect(_on_board_tower_inventory_changed)
+
+func _bind_tooltip() -> void:
+	if tooltip_controller == null:
+		tooltip_controller = UnitTooltipController.new()
+		tooltip_controller.name = "UnitTooltipController"
+		add_child(tooltip_controller)
+
+	var target_hud := get_hud()
+	var hud_layer: CanvasLayer = target_hud.get_parent() as CanvasLayer if target_hud != null else null
+	var main_2d: Node2D = board as Node2D
+	tooltip_controller.setup(
+		main_2d,
+		hud_layer,
+		Callable(self, "_is_tooltip_blocked"),
+		Callable(self, "_is_current_feed_target_valid")
+	)
+
+func _bind_trail_controller() -> void:
+	if trail_controller == null:
+		return
+	var cb := Callable(self, "_on_trail_controller_updated")
+	if not trail_controller.trail_updated.is_connected(cb):
+		trail_controller.trail_updated.connect(cb)
+	var ambush_cb := Callable(self, "_on_trail_ambush_triggered")
+	if not trail_controller.ambush_triggered.is_connected(ambush_cb):
+		trail_controller.ambush_triggered.connect(ambush_cb)
+	var cycle_cb := Callable(self, "_on_trail_cycle_completed")
+	if not trail_controller.cycle_completed.is_connected(cycle_cb):
+		trail_controller.cycle_completed.connect(cycle_cb)
+
+func _is_opening_event_active() -> bool:
+	if run_state == null:
+		return false
+	return run_state.phase == "Event" and run_state.trail_step == 0 and run_state.trail_history.is_empty()
+
+func _get_trail_display_step(state: Dictionary = {}) -> int:
+	if run_state == null:
+		return 1
+	if _awaiting_wave_continue and _pending_wave_hint >= 0:
+		return maxi(1, _pending_wave_hint)
+	if _is_opening_event_active():
+		return 0
+	if not state.is_empty():
+		return maxi(1, int(state.get("trail_step", run_state.trail_step)) + 1)
+	return maxi(1, run_state.trail_step + 1)
+
+func _on_trail_controller_updated(state: Dictionary) -> void:
+	if _resetting or run_state == null:
+		return
+	var step := _get_trail_display_step(state)
+	run_state.wave = step
+	var hud := get_hud()
+	if hud != null and hud.has_method("set_wave_phase"):
+		hud.set_wave_phase(step, run_state.phase)
+
+func _is_tooltip_blocked() -> bool:
+	if cooking_window != null and cooking_window.visible:
+		return true
+	if tower_inventory_window != null and tower_inventory_window.visible:
+		return true
+	if reward_window != null and reward_window.visible:
+		return true
+	if _ui != null and _ui.dialogue_stage != null and _ui.dialogue_stage.visible:
+		return true
+	return false
+
+## Returns whether the pending dish can be fed to [param target]. Outside feed
+## mode this remains true, leaving the normal hover color untouched.
+func _is_current_feed_target_valid(target: Node) -> bool:
+	if cooking_controller == null:
+		return true
+	return cooking_controller.is_current_feed_target_valid(target)
+
+func _connect_viewport_resize() -> void:
+	var vp := get_viewport()
+	if vp != null and not vp.size_changed.is_connected(_on_viewport_size_changed):
+		vp.size_changed.connect(_on_viewport_size_changed)
+
+func _on_viewport_size_changed() -> void:
+	call_deferred("_apply_arena_layout")
+	call_deferred("_sync_dialogue_stage_to_arena")
+
+func _on_arena_slot_resized(_rect: Rect2) -> void:
+	_apply_arena_layout()
+	_sync_dialogue_stage_to_arena()
+
+func _sync_dialogue_stage_to_arena() -> void:
+	var target_hud := get_hud()
+	var stage := _ui.dialogue_stage if (_ui != null and _ui.dialogue_stage != null) else dialogue_stage
+	if target_hud == null or stage == null:
+		return
+
+	var slot_rect := target_hud.get_arena_slot_rect()
+	if slot_rect.size.x <= 1.0 or slot_rect.size.y <= 1.0:
+		return
+
+	stage.clip_contents = true
+	stage.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	var parent_ctrl := stage.get_parent() as Control
+	var local_pos := (
+		parent_ctrl.get_global_transform().affine_inverse() * slot_rect.position
+		if parent_ctrl != null
+		else slot_rect.position
+	)
+	stage.position = local_pos
+	stage.size = slot_rect.size
+
+func _apply_arena_layout() -> void:
+	if arena_layout == null or board == null:
+		return
+
+	var slot_rect := Rect2()
+	var target_hud := get_hud()
+	if target_hud != null:
+		slot_rect = target_hud.get_arena_slot_rect()
+
+	if slot_rect.size.x > 1.0 and slot_rect.size.y > 1.0:
+		arena_layout.layout_in_rect(slot_rect)
+		return
+
+	var vp := get_viewport()
+	if vp != null:
+		arena_layout.layout(
+			vp.get_visible_rect().size,
+			hud_left_reserve,
+			hud_top_reserve,
+			hud_bottom_reserve,
+			hud_right_reserve
+		)
+
+func _set_trail_hold_reveal(hold: bool, locked_step: int = -1, locked_kind: int = -1) -> void:
+	var hud := get_hud()
+	if hud != null and hud.trail_map_widget != null and hud.trail_map_widget.has_method("set_hold_reveal"):
+		hud.trail_map_widget.set_hold_reveal(hold, locked_step, locked_kind)
+
+func _perform_full_reset() -> void:
+	if _resetting:
+		return
+	_resetting = true
+
+	_awaiting_wave_continue = false
+	_pending_trail_kind = -1
+	_pending_wave_hint = -1
+	_pending_button_label = "Start Wave"
+	_set_trail_hold_reveal(false, -1, -1)
+	_set_post_wave_buttons_locked(false)
+
+	run_state.start_new_run(true)
+	ingredient_pouch = null
+	apparatus_pouch = null
+	dish_pouch = null
+
+	if _inspector != null:
+		_inspector.clear()
+	_close_overlays()
+	_clear_combat_entities()
+
+	if tooltip_controller != null:
+		tooltip_controller.hide_tooltip()
+
+	var target_hud := get_hud()
+	if target_hud != null:
+		StageBootstrapper.unbind_hero(target_hud)
+
+	if events_controller != null:
+		events_controller.reset_run()
+	if setup_controller != null:
+		setup_controller.reset_run()
+	if combat_controller != null:
+		combat_controller.reset_run(true)
+
+	var stage := _ui.dialogue_stage if (_ui != null and _ui.dialogue_stage != null) else dialogue_stage
+	RunSessionBinder.bind_session(self, run_state, stage)
+	var starter_vial := apparatus_catalog.get_by_id(&"vial") if apparatus_catalog != null else null
+	if starter_vial != null and run_state.apparatus_pouch != null:
+		run_state.apparatus_pouch.add_charges(starter_vial, 2)
+	if cooking_controller != null:
+		cooking_controller.bind_window(cooking_window)
+		cooking_controller.seed_default_recipes()
+	if trail_controller != null:
+		trail_controller.reset_run()
+
+	_setup_board_and_entities()
+	if cooking_controller != null and debug_start_with_infinite_tasteless_stew:
+		var test_dish := debug_tasteless_stew if debug_tasteless_stew != null else fallback_dish
+		cooking_controller.add_debug_infinite_dish(test_dish)
+	if setup_controller != null:
+		setup_controller.enter_setup_phase()
+	_sync_hud_defaults()
+
+	if events_controller != null:
+		events_controller.begin_event_phase(0)
+		call_deferred("_sync_dialogue_stage_to_arena")
+	else:
+		push_warning("[MainGame] events_controller is not assigned; entering Prep directly.")
+		_enter_prep_phase(run_state.wave, "Start Wave")
+
+	_resetting = false
+
+func _restore_board_snapshot_if_available(target_wave: int = -1, button_label: String = "Start Wave") -> bool:
+	if run_state == null or board == null:
+		return false
+	if not run_state.has_method("restore_board_snapshot"):
+		return false
+
+	_awaiting_wave_continue = false
+	_set_trail_hold_reveal(false, -1, -1)
+	_set_post_wave_buttons_locked(false)
+
+	if combat_controller != null:
+		combat_controller.stop_combat(true)
+	_clear_combat_entities()
+	_close_overlays()
+
+	if tooltip_controller != null:
+		tooltip_controller.hide_tooltip()
+	if _inspector != null:
+		_inspector.clear()
+
+	var restored := bool(run_state.call("restore_board_snapshot", board))
+	if not restored:
+		return false
+
+	board.game_over = false
+	board.clear_skill_preview()
+	board.clear_drag_ghost()
+	board.set_phase(Board.Phase.SETUP)
+	board.rebuild_grid()
+
+	var hero := _get_hero_target()
+	_bind_hud_hero(hero)
+
+	if skill_bar != null and hero is Hero and skill_bar.has_method("bind_hero"):
+		skill_bar.call("bind_hero", hero as Hero)
+	_configure_skill_unlocks()
+	if skill_bar != null and skill_bar.has_method("set_skills_enabled"):
+		skill_bar.call("set_skills_enabled", false)
+	if setup_controller != null and hero != null:
+		setup_controller.sync_skills_from_hero(hero)
+
+	var wave_num := target_wave if target_wave >= 0 else _get_trail_display_step()
+	_enter_prep_phase(wave_num, button_label)
+	return true
+
+func retry_from_snapshot(target_wave: int = -1, button_label: String = "Start Wave") -> void:
+	if _resetting:
+		return
+	_resetting = true
+	var restored := _restore_board_snapshot_if_available(target_wave, button_label)
+	_resetting = false
+	if not restored:
+		_perform_full_reset()
+
+func _clear_combat_entities() -> void:
+	if arena_layout != null:
+		arena_layout.clear_right_objective()
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		if is_instance_valid(node):
+			node.queue_free()
+	if board != null and board.units_container != null:
+		for child in board.units_container.get_children():
+			if not is_instance_valid(child):
+				continue
+			if child.is_in_group(&"enemies"):
+				child.queue_free()
+	_clear_projectiles()
+
+func _clear_projectiles() -> void:
+	for node in get_tree().get_nodes_in_group(&"projectiles"):
+		if is_instance_valid(node):
+			node.queue_free()
+
+func _close_overlay_layer(layer: CanvasLayer) -> void:
+	if layer == null:
+		return
+	if layer.has_method("close_window"):
+		layer.call("close_window")
+	else:
+		layer.visible = false
+
+func _close_overlays() -> void:
+	_close_overlay_layer(cooking_window)
+	_close_overlay_layer(tower_inventory_window)
+	_close_overlay_layer(reward_window)
+	_close_overlay_layer(victory_layer)
+	if combat_controller != null:
+		combat_controller.hide_defeat_layer()
+
+func _set_overlay_visible(target: CanvasLayer, is_open: bool) -> void:
+	if target == null:
+		return
+	if is_open:
+		if cooking_window != null and cooking_window != target:
+			_close_overlay_layer(cooking_window)
+		if tower_inventory_window != null and tower_inventory_window != target:
+			_close_overlay_layer(tower_inventory_window)
+		if reward_window != null and reward_window != target:
+			_close_overlay_layer(reward_window)
+		if victory_layer != null and victory_layer != target:
+			_close_overlay_layer(victory_layer)
+		if combat_controller != null and combat_controller.defeat_layer != target:
+			combat_controller.hide_defeat_layer()
+	target.visible = is_open
+
+func _bind_hud_hero(hero: Node) -> void:
+	var target_hud := get_hud()
+	if target_hud == null:
+		return
+	var hero_node := hero as Hero
+	if hero_node == null:
+		StageBootstrapper.unbind_hero(target_hud)
+		return
+	_sync_hero_portraits(hero_node)
+	StageBootstrapper.bind_hero(target_hud, hero_node)
+
+func _setup_board_and_entities() -> void:
+	if cooking_controller != null:
+		cooking_controller.clear_run_dishes()
+
+	if board != null:
+		board.game_over = false
+		board.clear_run_towers()
+		board.clear_skill_preview()
+		board.clear_drag_ghost()
+
+		if board.has_method("clear_heroes"):
+			board.call("clear_heroes")
+		elif board.has_method("clear_hero"):
+			board.call("clear_hero")
+
+		for data in board.starting_tower_pool:
+			if data != null:
+				board.add_tower_to_inventory(data)
+		if not board.tower_inventory.is_empty():
+			board.select_tower(0)
+
+		var hero_scene_to_use: PackedScene = StageBootstrapper.resolve_hero_scene(run_state, board)
+		if hero_scene_to_use != null and "hero_scene" in board:
+			board.hero_scene = hero_scene_to_use
+		if hero_scene_to_use != null and board.has_method("set_hero_scene"):
+			board.call("set_hero_scene", hero_scene_to_use)
+
+		board.set_phase(Board.Phase.SETUP)
+		board.ensure_hero_spawned(Board.LOCAL_PLAYER_ID, board.default_hero_cell)
+
+		var spawned_hero: Node = _get_hero_target()
+		_bind_hud_hero(spawned_hero)
+
+		if skill_bar != null and spawned_hero is Hero and skill_bar.has_method("bind_hero"):
+			skill_bar.call("bind_hero", spawned_hero as Hero)
+		_configure_skill_unlocks()
+
+		if setup_controller != null and spawned_hero != null:
+			setup_controller.sync_skills_from_hero(spawned_hero)
+		elif skill_bar != null and spawned_hero != null:
+			var actives: Array[SkillData] = []
+			var passives: Array[SkillData] = []
+			if "active_skills" in spawned_hero and spawned_hero.active_skills is Array:
+				for s in spawned_hero.active_skills:
+					if s is SkillData:
+						actives.append(s as SkillData)
+			if "passive_skills" in spawned_hero and spawned_hero.passive_skills is Array:
+				for s in spawned_hero.passive_skills:
+					if s is SkillData:
+						passives.append(s as SkillData)
+			skill_bar.active_skills = actives
+			skill_bar.passive_skills = passives
+			skill_bar.refresh_labels()
+
+	if arena_layout != null and board != null:
+		arena_layout.clear_right_objective()
+		if arena_layout.has_method("reset_crystal"):
+			arena_layout.call("reset_crystal")
+		elif arena_layout.has_method("clear_crystal"):
+			arena_layout.call("clear_crystal")
+
+		var spawned_crystal: Variant = arena_layout.spawn_crystal(
+			board.get_parent(),
+			Callable(self, "_on_crystal_destroyed")
+		)
+		var crystal_node: Node = null
+		if spawned_crystal is Node:
+			crystal_node = spawned_crystal as Node
+		elif "crystal" in arena_layout and arena_layout.crystal is Node:
+			crystal_node = arena_layout.crystal as Node
+
+		run_state.active_crystal = crystal_node
+		if combat_controller != null and crystal_node != null:
+			combat_controller.bind_crystal(crystal_node)
+
+		_apply_arena_layout()
+		call_deferred("_apply_arena_layout")
+	elif board != null:
+		board.rebuild_grid()
+
+func _set_post_wave_buttons_locked(locked: bool) -> void:
+	var target_hud := get_hud()
+	if target_hud == null:
+		return
+	if target_hud.has_method("set_post_wave_lock"):
+		target_hud.call("set_post_wave_lock", locked)
+
+func _sync_hud_status(phase_text: String, button_enabled: bool, button_label: String, wave_num: int = -1) -> void:
+	var effective_wave := wave_num if wave_num >= 0 else _get_trail_display_step()
+	run_state.wave = effective_wave
+	print("[HUD Status] phase_text: '%s' | button_label: '%s' | wave: %d | enabled: %s" % [phase_text, button_label, effective_wave, button_enabled])
+	var target_hud := get_hud()
+	if target_hud == null:
+		return
+	target_hud.set_wave_phase(effective_wave, phase_text)
+	target_hud.set_start_wave_enabled(button_enabled, button_label)
+
+func _sync_hud_defaults() -> void:
+	var target_hud := get_hud()
+	if target_hud == null:
+		return
+	var hero := _get_hero_target() as Hero
+	if hero != null:
+		_bind_hud_hero(hero)
+	else:
+		StageBootstrapper.unbind_hero(target_hud)
+		target_hud.set_hero_status("Hero", 1, 100.0, 100.0, 50.0, 50.0, hero_portrait)
+	_sync_hud_status(run_state.phase, true, "Start Wave", _get_trail_display_step())
+	if _inspector != null:
+		_inspector.clear()
+
+	var default_labels: PackedStringArray = ["[1]", "[2]", "[3]", "[4]", "[5]", "[6]", "[7]", "[8]"]
+	var skill_count: int = _ui.skill_count if _ui != null else default_labels.size()
+	for i in range(skill_count):
+		var label: String = default_labels[i] if i < default_labels.size() else "[%d]" % (i + 1)
+		target_hud.set_skill_slot(i, label, true)
+
+	_disable_arrow_focus_on_controls(target_hud)
+	_disable_arrow_focus_on_controls(skill_bar)
+
+func _is_final_boss_beat(kind: int) -> bool:
+	if trail_controller == null:
+		return false
+	if kind == TrailController.ColumnKind.BOSS_AMBUSH:
+		return trail_controller.has_method("is_final_boss_encounter_next") and bool(trail_controller.call("is_final_boss_encounter_next"))
+	return kind == TrailController.ColumnKind.COMBAT and trail_controller.is_final_boss_ready()
+
+func _label_for_trail_kind(kind: int) -> String:
+	if kind == TrailController.ColumnKind.BOSS_AMBUSH and _is_final_boss_beat(kind):
+		return "Start Final Boss"
+	if trail_controller != null and trail_controller.has_method("label_for_column_kind"):
+		return str(trail_controller.call("label_for_column_kind", kind))
+	match kind:
+		TrailController.ColumnKind.BOSS_AMBUSH:
+			return "Start Boss Ambush"
+		TrailController.ColumnKind.EVENT:
+			return "Start Event"
+		TrailController.ColumnKind.REWARD:
+			return "Start Reward"
+		TrailController.ColumnKind.REST:
+			return "Start Rest"
+		_:
+			if trail_controller != null and trail_controller.is_final_boss_ready():
+				return "Start Final Boss"
+			return "Start Wave"
+
+func _enter_prep_phase(_next_wave: int, button_label: String = "Start Wave") -> void:
+	var trail_wave := _get_trail_display_step()
+	run_state.set_phase("Prep", trail_wave)
+	if setup_controller != null:
+		setup_controller.enter_setup_phase()
+	elif board != null:
+		board.set_phase(Board.Phase.SETUP)
+	_sync_hud_status(run_state.phase, board == null or not board.game_over, button_label, trail_wave)
+
+func _on_cook_pressed() -> void:
+	if _awaiting_wave_continue:
+		return
+	_release_button_focus()
+	if setup_controller != null:
+		setup_controller.toggle_cooking_window()
+		return
+	if cooking_window == null:
+		push_warning("[MainGame] cooking_window is not assigned.")
+		return
+	if cooking_window.visible:
+		cooking_window.close_window()
+	else:
+		_set_overlay_visible(cooking_window, true)
+		cooking_window.open_window()
+
+func _on_tower_pressed() -> void:
+	if _awaiting_wave_continue:
+		return
+	_release_button_focus()
+	if setup_controller != null:
+		setup_controller.toggle_tower_window()
+		return
+	if tower_inventory_window != null:
+		_set_overlay_visible(tower_inventory_window, not tower_inventory_window.visible)
+		return
+	if board == null or board.tower_inventory.is_empty():
+		return
+	var next_idx := (board.selected_tower_index + 1) % board.tower_inventory.size()
+	board.select_tower(next_idx)
+
+func _on_reset_pressed() -> void:
+	if _awaiting_wave_continue:
+		return
+	_release_button_focus()
+	_perform_full_reset()
+
+func _on_start_wave_pressed() -> void:
+	_release_button_focus()
+	if board != null and board.game_over:
+		return
+
+	if _awaiting_wave_continue:
+		_awaiting_wave_continue = false
+		_set_trail_hold_reveal(false, -1, -1)
+		_set_post_wave_buttons_locked(false)
+		if combat_controller != null:
+			combat_controller.unfreeze_game_state()
+		if trail_controller != null:
+			trail_controller.trail_updated.emit(trail_controller.get_state_summary())
+
+		var prep_wave := _get_trail_display_step()
+		var prep_label := _pending_button_label
+		if _pending_trail_kind == TrailController.ColumnKind.BOSS_AMBUSH or (
+			_pending_trail_kind == TrailController.ColumnKind.COMBAT
+			and trail_controller != null
+			and trail_controller.is_final_boss_ready()
+		):
+			var spawner: WaveSpawner = combat_controller.wave_spawner if combat_controller != null else null
+			if trail_controller != null and trail_controller.has_method("prepare_wave_spawner"):
+				prep_label = str(trail_controller.call("prepare_wave_spawner", spawner, _pending_trail_kind))
+		_pending_button_label = prep_label
+		_enter_prep_phase(prep_wave, prep_label)
+		return
+
+	if _pending_trail_kind != -1:
+		var kind := _pending_trail_kind
+		var wave_hint := _pending_wave_hint
+		_pending_trail_kind = -1
+		_pending_wave_hint = -1
+
+		match kind:
+			TrailController.ColumnKind.EVENT, TrailController.ColumnKind.REWARD, TrailController.ColumnKind.REST:
+				if events_controller != null:
+					_close_overlays()
+					if setup_controller != null:
+						setup_controller.exit_setup_phase()
+					events_controller.begin_event_phase(wave_hint)
+					call_deferred("_sync_dialogue_stage_to_arena")
+					return
+			_:
+				var spawner: WaveSpawner = combat_controller.wave_spawner if combat_controller != null else null
+				if trail_controller != null and trail_controller.has_method("prepare_wave_spawner"):
+					trail_controller.call("prepare_wave_spawner", spawner, kind)
+
+	if run_state != null and board != null:
+		run_state.capture_board_snapshot(board, _get_hero_target())
+
+	var display_wave := _get_trail_display_step()
+	if combat_controller != null:
+		var started_wave := combat_controller.enter_combat_phase()
+		if started_wave <= 0:
+			push_warning("[MainGame] WaveSpawner returned %d; staying in %s." % [started_wave, run_state.phase])
+			_sync_hud_status(run_state.phase, true, _pending_button_label, display_wave)
+			return
+		run_state.wave = display_wave
+	else:
+		run_state.set_phase("Combat", display_wave)
+		if board != null and board.has_method("start_wave"):
+			board.call("start_wave")
+		if board != null:
+			board.set_phase(Board.Phase.COMBAT)
+
+	_close_overlays()
+	if setup_controller != null:
+		setup_controller.exit_setup_phase()
+
+	_sync_hud_status(run_state.phase, false, "In Wave", display_wave)
+
+func _on_skill_pressed(_slot_index: int) -> void:
+	if _awaiting_wave_continue:
+		return
+	_release_button_focus()
+
+func _configure_skill_unlocks() -> void:
+	if skill_bar == null:
+		return
+	skill_bar.configure_skill_upgrades(cooking_controller)
+	if ingredient_pouch == null:
+		return
+	var pure_water := ingredient_catalog.get_by_id(&"pure_water") if ingredient_catalog != null else null
+	skill_bar.configure_skill_unlocks(ingredient_pouch, pure_water, run_state.unlocked_skill_ids)
+
+func _on_skill_unlocked(skill: SkillData, skill_key: StringName) -> void:
+	if skill == null:
+		return
+	run_state.unlocked_skill_ids[skill_key] = true
+	if cooking_controller != null:
+		cooking_controller.unlock_upgrade_recipes_for_skill(skill_key)
+	_sync_hud_status("Unlocked %s" % skill.display_name, true, _pending_button_label, _get_trail_display_step())
+
+func on_unit_right_clicked(unit_data: Dictionary) -> void:
+	if _inspector == null:
+		return
+	if unit_data.is_empty():
+		_inspector.clear()
+		return
+	_inspector.apply_unit_data(unit_data)
+
+func _get_world_node() -> Node:
+	if board != null:
+		return board
+	return self
+
+## Shows an enemy ingredient travelling from its world drop point into Cook.
+func _on_enemy_ingredient_drop_visual(ingredient: IngredientData, world_position: Vector2) -> void:
+	if ingredient == null:
+		return
+	if _drop_fly_controller == null or not is_instance_valid(_drop_fly_controller):
+		_drop_fly_controller = DropFlyController.new()
+		_drop_fly_controller.name = "DropFlyController"
+		# Keep the animation layer outside the gameplay scene so delayed pickups
+		# survive event overlays, pauses, and a current-scene replacement.
+		var overlay_parent: Node = get_tree().root if get_tree() != null else self
+		overlay_parent.add_child(_drop_fly_controller)
+	var target_hud := get_hud()
+	var target := target_hud.cook_button if target_hud != null else null
+	if target != null:
+		_drop_fly_controller.fly_ingredient(ingredient, world_position, target)
+
+func _get_hero_id() -> StringName:
+	if board != null:
+		var raw_hero: Variant = board.heroes_by_player.get(Board.LOCAL_PLAYER_ID)
+		var hero_node := raw_hero as Node if raw_hero is Node else null
+		if hero_node != null and is_instance_valid(hero_node):
+			if hero_node is Talax:
+				return &"talax"
+			return StringName(String(hero_node.name).to_snake_case())
+	return hero_id
+
+func _get_run_profile() -> RunProfile:
+	if _run_profile == null:
+		_run_profile = RunProfile.load_or_create()
+	return _run_profile
+
+func _on_combat_wave_started(_wave_number: int) -> void:
+	var display_wave := _get_trail_display_step()
+	run_state.set_phase("Combat", display_wave)
+	var hero := _get_hero_target()
+	_bind_hud_hero(hero)
+	if skill_bar != null:
+		if hero is Hero and skill_bar.has_method("bind_hero"):
+			skill_bar.call("bind_hero", hero as Hero)
+		if skill_bar.has_method("set_skills_enabled"):
+			skill_bar.call("set_skills_enabled", true)
+	_sync_hud_status(run_state.phase, false, "In Wave", display_wave)
+
+func _on_combat_wave_cleared(completed_wave: int) -> void:
+	if board != null and board.game_over:
+		return
+	if combat_controller != null:
+		combat_controller.stop_combat(true)
+		combat_controller.freeze_game_state()
+	_clear_projectiles()
+	if skill_bar != null:
+		skill_bar.set_skills_enabled(false)
+
+	if run_state != null and board != null:
+		run_state.capture_board_snapshot(board, _get_hero_target())
+
+	var was_boss := false
+	if combat_controller != null and combat_controller.wave_spawner != null:
+		var wt := combat_controller.wave_spawner.current_wave_type
+		was_boss = wt == WaveSpawner.WaveType.BOSS or wt == WaveSpawner.WaveType.FINAL_BOSS
+
+	var completed_kind := TrailController.ColumnKind.BOSS_AMBUSH if was_boss else TrailController.ColumnKind.COMBAT
+
+	var next_kind: int = TrailController.ColumnKind.COMBAT
+	if trail_controller != null:
+		next_kind = trail_controller.advance_after_beat(was_boss)
+
+	var held_step := maxi(1, run_state.trail_step) if run_state != null else completed_wave
+
+	_pending_trail_kind = next_kind
+	_pending_wave_hint = held_step
+	_pending_button_label = _label_for_trail_kind(next_kind)
+	_awaiting_wave_continue = true
+	_set_trail_hold_reveal(true, held_step, completed_kind)
+	_sync_hud_status(run_state.phase, true, "Continue", held_step)
+	_set_post_wave_buttons_locked(true)
+
+func _on_final_boss_defeated(completed_wave: int) -> void:
+	_awaiting_wave_continue = false
+	_set_trail_hold_reveal(false, -1, -1)
+	_set_post_wave_buttons_locked(false)
+	if trail_controller != null:
+		var final_step := trail_controller.get_final_boss_step()
+		run_state.trail_step = maxi(run_state.trail_step, final_step)
+		trail_controller.record_completed_beat(TrailController.ColumnKind.BOSS_AMBUSH, "final boss", run_state.trail_step)
+	if run_state != null and board != null:
+		run_state.capture_board_snapshot(board, _get_hero_target())
+	var display_step := run_state.trail_step if run_state != null else completed_wave
+	run_state.set_phase("Victory", display_step)
+	if board != null:
+		board.game_over = true
+	if combat_controller != null:
+		combat_controller.stop_combat(true)
+		combat_controller.freeze_game_state()
+	_clear_projectiles()
+	if victory_layer != null:
+		victory_layer.visible = true
+	_sync_hud_status("Victory!", false, "Run Complete", display_step)
+
+func _on_combat_defeat_triggered() -> void:
+	_awaiting_wave_continue = false
+	_set_trail_hold_reveal(false, -1, -1)
+	_set_post_wave_buttons_locked(false)
+	run_state.set_phase("Defeat")
+	_sync_hud_status(run_state.phase, false, "Start Wave", _get_trail_display_step())
+
+func _on_event_started(completed_wave: int) -> void:
+	if run_state != null:
+		run_state.phase = "Event"
+	var display_step := 0 if (run_state != null and run_state.trail_step == 0 and run_state.trail_history.is_empty()) else _get_trail_display_step()
+	_sync_hud_status("Event", false, "In Event", display_step if completed_wave <= 0 else display_step)
+	call_deferred("_sync_dialogue_stage_to_arena")
+
+func _on_event_completed(next_wave: int) -> void:
+	if run_state != null and board != null:
+		run_state.capture_board_snapshot(board, _get_hero_target())
+
+	var next_kind: int = TrailController.ColumnKind.COMBAT
+	if trail_controller != null:
+		var recorded_kind := TrailController.ColumnKind.EVENT
+		if run_state != null and int(run_state.active_column_kind) in [
+			TrailController.ColumnKind.EVENT,
+			TrailController.ColumnKind.REWARD,
+			TrailController.ColumnKind.REST,
+		]:
+			recorded_kind = int(run_state.active_column_kind)
+		if trail_controller.has_method("advance_after_event"):
+			next_kind = int(trail_controller.call("advance_after_event", recorded_kind))
+		else:
+			run_state.trail_step += 1
+			trail_controller.record_completed_beat(recorded_kind)
+			next_kind = int(trail_controller.call("consume_event_beat", next_kind))
+
+	var spawner: WaveSpawner = combat_controller.wave_spawner if combat_controller != null else null
+	var label := _label_for_trail_kind(next_kind)
+	if trail_controller != null and trail_controller.has_method("prepare_wave_spawner"):
+		label = str(trail_controller.call("prepare_wave_spawner", spawner, next_kind))
+
+	var display_step := _get_trail_display_step()
+	run_state.wave = display_step
+	_pending_trail_kind = next_kind
+	_pending_wave_hint = maxi(0, next_wave - 1)
+	_pending_button_label = label
+	_enter_prep_phase(display_step, label)
+
+func _on_trail_ambush_triggered(boss_index: int) -> void:
+	var is_final := (
+		trail_controller != null
+		and trail_controller.has_method("is_final_boss_encounter_next")
+		and bool(trail_controller.call("is_final_boss_encounter_next"))
+	)
+	var phase_msg := "Final Boss Incoming" if is_final else ("Boss Ambush #%d Incoming" % boss_index)
+	var btn_label := "Start Final Boss" if is_final else "Start Boss Ambush"
+	_pending_button_label = btn_label
+	_sync_hud_status(phase_msg, true, btn_label, _get_trail_display_step())
+
+func _on_trail_cycle_completed(bosses_defeated: int) -> void:
+	if trail_controller != null and trail_controller.is_final_boss_ready():
+		var spawner: WaveSpawner = combat_controller.wave_spawner if combat_controller != null else null
+		var label := "Start Final Boss"
+		if trail_controller.has_method("prepare_wave_spawner"):
+			label = str(trail_controller.call("prepare_wave_spawner", spawner, TrailController.ColumnKind.COMBAT))
+		_pending_button_label = label
+		_sync_hud_status("Final Boss Ready (%d/2)" % bosses_defeated, true, label, _get_trail_display_step())
+
+func _on_tower_draft_awarded(data: TowerData) -> void:
+	if board != null and board.has_signal(&"tower_inventory_changed"):
+		board.tower_inventory_changed.emit(board.tower_inventory)
+	if setup_controller != null:
+		setup_controller.refresh_tower_inventory()
+	elif tower_inventory_window != null and tower_inventory_window.has_method("refresh"):
+		tower_inventory_window.call("refresh")
+	if data != null:
+		var tower_name := data.display_name if ("display_name" in data and data.display_name != "") else data.resource_name
+		var state := _resolve_prep_button_state()
+		_sync_hud_status(
+			"%s — Drafted %s" % [run_state.phase, tower_name],
+			bool(state["enabled"]),
+			String(state["label"]),
+			_get_trail_display_step()
+		)
+
+func _on_setup_passive_toggled(_slot: int, skill: SkillData, enabled: bool) -> void:
+	var hero := _get_hero_target()
+	if hero != null and hero.has_method("on_passive_toggled"):
+		hero.call("on_passive_toggled", skill, enabled)
+
+func _get_hero_target() -> Node:
+	for grp in [&"hero", &"heroes"]:
+		for node in get_tree().get_nodes_in_group(grp):
+			if is_instance_valid(node) and not node.is_queued_for_deletion():
+				return node
+	for node in get_tree().get_nodes_in_group(&"units"):
+		if is_instance_valid(node) and not node.is_queued_for_deletion() and "is_hero" in node and bool(node.get("is_hero")):
+			return node
+	return null
+
+func _is_prep_wave_button_allowed() -> bool:
+	if board != null and board.game_over:
+		return false
+	if board != null and board.phase == Board.Phase.COMBAT:
+		return false
+	if run_state == null:
+		return true
+	return run_state.phase == "Prep" or run_state.phase == "Setup"
+
+func _wave_button_label_for_state() -> String:
+	if run_state == null:
+		return "Start Wave"
+	match run_state.phase:
+		"Combat":
+			return "In Wave"
+		"Event":
+			return "In Event"
+		"Victory":
+			return "Run Complete"
+		_:
+			return _pending_button_label
+
+func _resolve_prep_button_state() -> Dictionary:
+	if _awaiting_wave_continue:
+		return {
+			"enabled": board == null or not board.game_over,
+			"label": "Continue",
+		}
+	return {
+		"enabled": _is_prep_wave_button_allowed(),
+		"label": _wave_button_label_for_state(),
+	}
+
+func _on_cooking_notify(message: String) -> void:
+	var state := _resolve_prep_button_state()
+	_sync_hud_status(
+		"%s — %s" % [run_state.phase, message],
+		bool(state["enabled"]),
+		String(state["label"]),
+		_get_trail_display_step()
+	)
+
+func _on_controller_feed_mode_changed(active: bool, dish: DishData) -> void:
+	if active and dish != null:
+		_sync_hud_status("Select target for %s" % dish.display_name, false, "In Wave", _get_trail_display_step())
+	else:
+		var state := _resolve_prep_button_state()
+		_sync_hud_status(run_state.phase, bool(state["enabled"]), String(state["label"]), _get_trail_display_step())
+
+func _on_dish_fed(dish: DishData, target: Node) -> void:
+	if dish != null and dish.upgrade_skill_id != &"" and target is Hero and skill_bar != null:
+		skill_bar.unlock_skill_by_id(dish.upgrade_skill_id)
+		if target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)) and cooking_controller != null:
+			cooking_controller.unlock_recipe(dish, false, target)
+	var state := _resolve_prep_button_state()
+	_sync_hud_status(run_state.phase, bool(state["enabled"]), String(state["label"]), _get_trail_display_step())
+
+func _on_board_hero_moved(_player_id: int, cell: Vector2i, _world_pos: Vector2) -> void:
+	var hero := _get_hero_target()
+	if hero != null and is_instance_valid(hero):
+		hero.set_meta(&"lane_row", cell.y)
+
+func _on_board_tower_adjusted(_player_id: int, _row: int, _action: StringName) -> void:
+	pass
+
+func _on_board_tower_inventory_changed(_inventory: Array[TowerData]) -> void:
+	if cooking_window != null and cooking_window.visible:
+		cooking_window.refresh()
+
+func _on_crystal_destroyed() -> void:
+	if combat_controller != null:
+		combat_controller.on_crystal_destroyed(run_state.run_id)
+		return
+	run_state.latch_defeat(run_state.run_id)
+	if board != null:
+		board.game_over = true
+	_sync_hud_status(run_state.phase, false, "Start Wave", _get_trail_display_step())
+
+func _on_stage_choice_selected(_option: Variant, _index: int) -> void:
+	pass
+
+func _on_stage_inline_reward_selected(_reward: Variant, _index: int) -> void:
+	pass
+
+func _on_stage_proceed_pressed() -> void:
+	pass
+
+func _on_stage_closed() -> void:
+	run_state.active_choice_context = ""
+	run_state.pending_reward_draft = false

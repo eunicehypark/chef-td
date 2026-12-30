@@ -1,0 +1,25 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bjjuj1p2msayn" path="res://combat/scenes/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" uid="uid://bd638e3mh1h0c" path="res://combat/tables/unit_stats.gd" id="2_stats"]
+
+[sub_resource type="Resource" id="UnitStats_soul_mite"]
+script = ExtResource("2_stats")
+max_hp = 32
+attack_damage = 5
+attack_range = 58.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_mite_hurtbox"]
+radius = 16.0
+
+[node name="SoulMite" instance=ExtResource("1_enemy")]
+unit_name = "Soul Mite"
+stats = SubResource("UnitStats_soul_mite")
+move_speed = 78.0
+contact_damage = 5
+attack_range = 58.0
+hover_radius = 22.0
+
+[node name="CollisionShape2D" parent="HurtboxArea" index="0"]
+shape = SubResource("CircleShape2D_mite_hurtbox")
+

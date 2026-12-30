@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="RunChoiceCatalog" format=3 uid="uid://yt10ey53awcj"]
+
+[ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="1_0hug7"]
+[ext_resource type="Script" uid="uid://cecr7bdr27dba" path="res://rewards/run_choice_catalog.gd" id="2_ixky3"]
+[ext_resource type="Resource" uid="uid://b0h1lhv1i3yvm" path="res://rewards/run_choices/abandoned_farm.tres" id="2_pcail"]
+[ext_resource type="Resource" uid="uid://cit4rf4a4d4l5" path="res://rewards/run_choices/hp_rope_climbing.tres" id="3_orqsi"]
+[ext_resource type="Resource" uid="uid://5h5gbt3lwhgb" path="res://rewards/run_choices/tower_rowdy_crowd.tres" id="4_w7qa8"]
+[ext_resource type="Resource" uid="uid://miiao2cpqkfg" path="res://rewards/run_choices/recipe_book.tres" id="5_orqsi"]
+[ext_resource type="Resource" uid="uid://b0bfae1bwb2b0" path="res://rewards/run_choices/smoldering_campfire.tres" id="6_w7qa8"]
+
+[resource]
+script = ExtResource("2_ixky3")
+choices = Array[ExtResource("1_0hug7")]([ExtResource("2_pcail"), ExtResource("3_orqsi"), ExtResource("4_w7qa8"), ExtResource("5_orqsi"), ExtResource("6_w7qa8")])
+metadata/_custom_type_script = "uid://cecr7bdr27dba"

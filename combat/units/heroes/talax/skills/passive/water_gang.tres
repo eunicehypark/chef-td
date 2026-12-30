@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://dhubad33hj1g"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_lb2ms"]
+
+[resource]
+script = ExtResource("1_lb2ms")
+display_name = "Water Gang"
+skill_id = &"water_gang"
+behavior_id = &"water_gang"
+description = "Healing grants permanent run bonus max HP equal to 10% of the heal."
+kind = 1
+passive_id = &"water_gang"
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

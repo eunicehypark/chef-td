@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://d26hvcgvatrtx"]
+
+[ext_resource type="Script" uid="uid://b4a5ab6ryeu7v" path="res://rewards/reward_card.gd" id="1_sj6m1"]
+
+[sub_resource type="LabelSettings" id="LabelSettings_valks"]
+
+[node name="RewardCard" type="PanelContainer" unique_id=421221502]
+script = ExtResource("1_sj6m1")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=756501368]
+layout_mode = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer" unique_id=1111412123]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NameLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1859629337]
+layout_mode = 2
+label_settings = SubResource("LabelSettings_valks")
+horizontal_alignment = 1
+
+[node name="IconRect" type="TextureRect" parent="MarginContainer/VBoxContainer" unique_id=1901994698]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+stretch_mode = 5
+
+[node name="StatsLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=1757010181]
+layout_mode = 2
+
+[node name="DescLabel" type="Label" parent="MarginContainer/VBoxContainer" unique_id=805880028]
+custom_minimum_size = Vector2(0, 54)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="SelectButton" type="Button" parent="MarginContainer/VBoxContainer" unique_id=1452265878]
+layout_mode = 2
+text = "Choose"

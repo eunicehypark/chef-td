@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="DishData" format=3 uid="uid://deygjxok4kpww"]
+
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="1_7gpy8"]
+[ext_resource type="Texture2D" uid="uid://br521irpu64jk" path="res://cooking/dishes/kelpcha_jelly.png" id="1_qavsi"]
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="3_nuhlr"]
+[ext_resource type="Resource" uid="uid://0tcxc42h7kq1" path="res://cooking/ingredients/common/jagged_kelp.tres" id="3_ugc6n"]
+[ext_resource type="Resource" uid="uid://dheqsora5vs3q" path="res://cooking/ingredients/common/iron_jelly.tres" id="4_ka7bj"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="5_qavsi"]
+
+[sub_resource type="Resource" id="Resource_qavsi"]
+script = ExtResource("5_qavsi")
+operation = 0
+value = 10.0
+metadata/_custom_type_script = "uid://dadb04nqsjqbx"
+
+[sub_resource type="Resource" id="Resource_ugc6n"]
+script = ExtResource("5_qavsi")
+stat_name = &"max_hp"
+operation = 0
+value = 50.0
+metadata/_custom_type_script = "uid://dadb04nqsjqbx"
+
+[resource]
+script = ExtResource("3_nuhlr")
+uid = "kelpcha_jelly"
+display_name = "Kelpcha Jelly"
+icon = ExtResource("1_qavsi")
+ingredients = Array[ExtResource("1_7gpy8")]([ExtResource("3_ugc6n"), ExtResource("3_ugc6n"), ExtResource("4_ka7bj")])
+modifiers = Array[ExtResource("5_qavsi")]([SubResource("Resource_qavsi"), SubResource("Resource_ugc6n")])
+metadata/_custom_type_script = "uid://c28d5s6asb1ds"

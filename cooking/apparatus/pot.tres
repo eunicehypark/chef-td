@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CookingApparatusData" format=3 uid="uid://gx41q8tg6mph"]
+
+[ext_resource type="Script" uid="uid://hjjle2k4h4js" path="res://cooking/apparatus/cooking_apparatus_data.gd" id="1_h4j00"]
+
+[resource]
+script = ExtResource("1_h4j00")
+id = &"pot"
+display_name = "Pot"
+metadata/_custom_type_script = "uid://hjjle2k4h4js"

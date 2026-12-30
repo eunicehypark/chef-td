@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="CycleData" format=3 uid="uid://wiri8g844tia"]
+
+[ext_resource type="Script" uid="uid://b8qryf0mmis5s" path="res://core/cycles/cycle_data.gd" id="1_cycle"]
+[ext_resource type="PackedScene" uid="uid://bjjuj1p2msayn" path="res://combat/scenes/enemy.tscn" id="2_enemy"]
+[ext_resource type="PackedScene" path="res://combat/scenes/soul_mite.tscn" id="3_mites"]
+[ext_resource type="PackedScene" path="res://combat/scenes/kelp_monster.tscn" id="4_boss"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/kelp_event_pool.tres" id="5_events"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/kelp_reward_pool.tres" id="6_rewards"]
+[ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="7_choice"]
+[ext_resource type="Resource" uid="uid://7pkfdefaftlv" path="res://core/cycles/kelp_choices/driftwood_armory.tres" id="8_tower_draft"]
+[ext_resource type="Resource" uid="uid://dnhlfs8xjp5r2" path="res://core/cycles/kelp_choices/tangled_kelp.tres" id="9_tangled_kelp"]
+[ext_resource type="Resource" uid="uid://ba1wtxfva8d3u" path="res://core/cycles/kelp_choices/tidepool_larder.tres" id="10_tidepool"]
+
+[resource]
+script = ExtResource("1_cycle")
+id = &"kelp_cycle"
+display_name = "The Kelp Bed"
+theme_summary = "A choking coastal thicket: restless soul mites, tangled paths, and a towering Kelp Monster."
+normal_enemy_scene = ExtResource("2_enemy")
+opening_swarm_scene = ExtResource("3_mites")
+boss_scene = ExtResource("4_boss")
+event_choices = ExtResource("5_events")
+reward_choices = ExtResource("6_rewards")
+opening_choices = Array[ExtResource("7_choice")]([ExtResource("8_tower_draft"), ExtResource("9_tangled_kelp"), ExtResource("10_tidepool")])
+opening_label = "Low Tide"
+pre_boss_label = "The water turns green."

@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://1igjcabsf2h5"]
+
+[ext_resource type="Script" uid="uid://bh0egnfb4yxit" path="res://combat/units/unit.gd" id="1_unit"]
+[ext_resource type="PackedScene" uid="uid://5g5ctdnbh48n" path="res://ui/health_bar.tscn" id="2_hp"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(44, 44)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_attack"]
+radius = 90.0
+
+[node name="Unit" type="Node2D" unique_id=342045911]
+script = ExtResource("1_unit")
+attack_range = 90.0
+
+[node name="Visuals" type="Node2D" parent="." unique_id=573280943]
+
+[node name="Body" type="AnimatedSprite2D" parent="Visuals" unique_id=1264945379]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visuals" unique_id=1723273233]
+
+[node name="HurtboxArea" type="Area2D" parent="." unique_id=1891247607]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxArea" unique_id=402143481]
+shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="AttackArea" type="Area2D" parent="." unique_id=502360658]
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea" unique_id=1724017818]
+shape = SubResource("CircleShape2D_attack")
+
+[node name="Muzzle" type="Marker2D" parent="." unique_id=1120100094]
+position = Vector2(28, 0)
+
+[node name="HealthBar" parent="." unique_id=405261972 instance=ExtResource("2_hp")]
+
+[node name="AttackTimer" type="Timer" parent="." unique_id=750208594]

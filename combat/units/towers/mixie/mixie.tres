@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://clgaqomh5jyt2"]
+
+[ext_resource type="Texture2D" uid="uid://b60frdq0s3kdv" path="res://combat/units/towers/mixie/mixie-ph-sprite.png" id="1_irlxu"]
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="1_xvyhe"]
+[ext_resource type="PackedScene" uid="uid://c5hcownwnmdx3" path="res://combat/units/towers/mixie/mixie.tscn" id="2_scene"]
+[ext_resource type="Script" uid="uid://bd638e3mh1h0c" path="res://combat/tables/unit_stats.gd" id="3_stats"]
+
+[sub_resource type="Resource" id="Resource_MixieStats"]
+script = ExtResource("3_stats")
+unit_resource_name = "Charge"
+start_resource = 0.0
+attack_damage = 24
+attack_range = 1000.0
+
+[resource]
+script = ExtResource("1_xvyhe")
+id = &"mixie"
+behavior_id = &"mixie"
+display_name = "Mixie"
+description = "Punches enemies down her lane with her tentacles. At full Charge, she sends chain lightning through up to five nearby enemy hits."
+icon = ExtResource("1_irlxu")
+scene = ExtResource("2_scene")
+stats = SubResource("Resource_MixieStats")
+fire_interval = 1.0
+metadata/_custom_type_script = "uid://dvcpsl31conjf"

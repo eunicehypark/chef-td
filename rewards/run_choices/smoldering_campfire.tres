@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="RunChoice" format=3 uid="uid://b0bfae1bwb2b0"]
+
+[ext_resource type="Script" uid="uid://4ky2bvcruo2" path="res://shared/dialogue/dialogue_option.gd" id="1_4ypg6"]
+[ext_resource type="Resource" uid="uid://d1kp5uvv5uyav" path="res://cooking/ingredients/base_ingredient_drop_table.tres" id="2_c0477"]
+[ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="2_eapmh"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="3_r25o0"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="4_uqh4g"]
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="5_x58ns"]
+[ext_resource type="Script" uid="uid://bbmu8pf052exf" path="res://rewards/choice_outcome.gd" id="6_raxhq"]
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="7_1p487"]
+[ext_resource type="Resource" uid="uid://dtqbn7hrnmrj7" path="res://cooking/apparatus/base_app_drop_table.tres" id="8_tdsu4"]
+
+[sub_resource type="Resource" id="Resource_mxf0t"]
+script = ExtResource("6_raxhq")
+ingredient_drop_table = ExtResource("2_c0477")
+ingredient_table_rolls = 3
+metadata/_custom_type_script = "uid://bbmu8pf052exf"
+
+[sub_resource type="Resource" id="Resource_5x3e3"]
+script = ExtResource("1_4ypg6")
+label = "Grab an ingredient and run"
+reply_speaker = "Hero"
+reply_lines = PackedStringArray("(You hastily scoop up an ingredient and run without turning around)")
+outcome = SubResource("Resource_mxf0t")
+metadata/_custom_type_script = "uid://4ky2bvcruo2"
+
+[sub_resource type="Resource" id="Resource_v6cn8"]
+script = ExtResource("6_raxhq")
+apparatus_drop_table = ExtResource("8_tdsu4")
+apparatus_table_rolls = 3
+metadata/_custom_type_script = "uid://bbmu8pf052exf"
+
+[sub_resource type="Resource" id="Resource_7vq67"]
+script = ExtResource("1_4ypg6")
+label = "Grab a cooking utensil"
+reply_speaker = "Hero"
+reply_lines = PackedStringArray("You hastily grab a random cooking apparatus and run as fast as you can.")
+outcome = SubResource("Resource_v6cn8")
+metadata/_custom_type_script = "uid://4ky2bvcruo2"
+
+[resource]
+script = ExtResource("2_eapmh")
+id = &"smoldering_campfire"
+dialogue_options = Array[ExtResource("1_4ypg6")]([SubResource("Resource_5x3e3"), SubResource("Resource_7vq67")])
+title = "Smoldering Campfire"
+subtitle = "There's smoke rising in the distance..."
+speaker = "Hero"
+dialogue_lines = PackedStringArray("You come across a campfire that was clearly in use very recently.", "There are still embers scattered around. It couldn\'t have been more than half an hour ago that it was put out.", "You see some cooking equipment and ingredients scattered about. You go to grab them.", "There\'s an earth-shattering roar behind you.", "There\'s not much time to think- quick, what should you do?")
+metadata/_custom_type_script = "uid://cb2xbr4jji8q6"

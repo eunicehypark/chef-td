@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://b4a1xtfo06w6d"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_skill"]
+
+[resource]
+script = ExtResource("1_skill")
+display_name = "I Suck"
+skill_id = &"i_suck"
+behavior_id = &"i_suck"
+description = "Periodically siphons water and magic damage from enemies within a 2-cell radius."
+kind = 1
+hover_shape = 1
+passive_id = &"i_suck"
+passive_radius_cells = 2.0
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

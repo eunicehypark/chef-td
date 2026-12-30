@@ -1,0 +1,122 @@
+[gd_scene format=3 uid="uid://c6r4xu02pnuyl"]
+
+[ext_resource type="Script" uid="uid://leu3d3hvsnic" path="res://ui/trail_map_widget.gd" id="1_trail_map"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_now_highlight"]
+content_margin_left = 6.0
+content_margin_top = 6.0
+content_margin_right = 6.0
+content_margin_bottom = 6.0
+bg_color = Color(0.18, 0.14, 0.06, 0.65)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.78, 0.25, 1)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[node name="TrailMapWidget" type="VBoxContainer" unique_id=1860183017]
+custom_minimum_size = Vector2(136, 0)
+custom_maximum_size = Vector2(200, -1)
+size_flags_vertical = 3
+theme_override_constants/separation = 6
+script = ExtResource("1_trail_map")
+
+[node name="TitleLabel" type="Label" parent="." unique_id=2019961925]
+unique_name_in_owner = true
+layout_mode = 2
+text = "TRAIL TO SOUL
+INGREDIENT"
+horizontal_alignment = 1
+
+[node name="EndBox" type="VBoxContainer" parent="." unique_id=354412598]
+layout_mode = 2
+alignment = 1
+
+[node name="EndPanel" type="Panel" parent="EndBox" unique_id=556680209]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="EndTagLabel" type="Label" parent="EndBox/EndPanel" unique_id=518181408]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "END"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EndLabel" type="Label" parent="EndBox" unique_id=454803561]
+unique_name_in_owner = true
+layout_mode = 2
+text = "15: END"
+horizontal_alignment = 1
+
+[node name="SepTop" type="HSeparator" parent="." unique_id=928158522]
+layout_mode = 2
+
+[node name="UpcomingScroll" type="ScrollContainer" parent="." unique_id=1518935787]
+unique_name_in_owner = true
+custom_maximum_size = Vector2(-1, 80)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="UpcomingList" type="VBoxContainer" parent="UpcomingScroll" unique_id=695974528]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="NowHighlightBox" type="PanelContainer" parent="." unique_id=13809150]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_now_highlight")
+
+[node name="NowBox" type="VBoxContainer" parent="NowHighlightBox" unique_id=1290722889]
+layout_mode = 2
+alignment = 1
+
+[node name="NowPanel" type="Panel" parent="NowHighlightBox/NowBox" unique_id=1739524302]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(56, 44)
+layout_mode = 2
+size_flags_horizontal = 4
+
+[node name="NowTagLabel" type="Label" parent="NowHighlightBox/NowBox/NowPanel" unique_id=1489771279]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "NOW"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NowLabel" type="Label" parent="NowHighlightBox/NowBox" unique_id=1929232847]
+unique_name_in_owner = true
+layout_mode = 2
+text = "NOW: event"
+horizontal_alignment = 1
+
+[node name="SepBottom" type="HSeparator" parent="." unique_id=759972726]
+layout_mode = 2
+
+[node name="HistoryScroll" type="ScrollContainer" parent="." unique_id=1587809510]
+unique_name_in_owner = true
+custom_maximum_size = Vector2(-1, 80)
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="HistoryList" type="VBoxContainer" parent="HistoryScroll" unique_id=182208520]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3

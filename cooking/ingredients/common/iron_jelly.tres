@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://dheqsora5vs3q"]
+
+[ext_resource type="Texture2D" uid="uid://cmcmrqe6ulcmn" path="res://cooking/ingredients/common/iron_jelly.png" id="1_cge78"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="1_dba2r"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_cge78"]
+
+[sub_resource type="Resource" id="Resource_a71ek"]
+script = ExtResource("1_dba2r")
+stat_name = &"max_hp"
+operation = 0
+value = 50.0
+metadata/_custom_type_script = "uid://dadb04nqsjqbx"
+
+[resource]
+script = ExtResource("2_cge78")
+id = &"iron_jelly"
+display_name = "Iron Jelly"
+icon = ExtResource("1_cge78")
+description = "An impossibly metallic yet squishy jellyfish. Nothing can pierce it, but it is soft to the touch. "
+modifiers = Array[ExtResource("1_dba2r")]([SubResource("Resource_a71ek")])
+metadata/_custom_type_script = "uid://ebsvintsv5pl"

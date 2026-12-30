@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://bcr32h4rs2wmy"]
+
+[ext_resource type="PackedScene" uid="uid://1igjcabsf2h5" path="res://combat/scenes/unit.tscn" id="1_wctof"]
+[ext_resource type="Script" uid="uid://b8vr22nce24cc" path="res://combat/units/towers/pom/mysid_shrimp/mysid_shrimp.gd" id="2_2dibe"]
+[ext_resource type="Texture2D" uid="uid://dlwejhwaml8ew" path="res://combat/units/towers/pom/mysid_shrimp/mysid_shrimp_adult-ph.png" id="3_70cve"]
+[ext_resource type="Resource" uid="uid://c6fpfdmp7bt62" path="res://cooking/ingredients/rare/mysid_shrimp_ing.tres" id="3_in882"]
+[ext_resource type="Texture2D" uid="uid://tc1llky053e7" path="res://combat/units/towers/pom/mysid_shrimp/mysid_shrimp_egg-ph.png" id="4_in882"]
+[ext_resource type="Texture2D" uid="uid://cukhd7lg0pit0" path="res://combat/units/towers/pom/mysid_shrimp/mysid_shrimp_juv-ph.png" id="5_be8d1"]
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_blk1m"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("3_70cve")
+}],
+"loop": 2,
+"name": &"adult",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("4_in882")
+}],
+"loop": 2,
+"name": &"egg",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("5_be8d1")
+}],
+"loop": 2,
+"name": &"juvenile",
+"speed": 5.0
+}]
+
+[node name="Unit" unique_id=342045911 instance=ExtResource("1_wctof")]
+script = ExtResource("2_2dibe")
+max_nutrients = 100.0
+egg_max_hp = 40.0
+juvenile_attack = 8.0
+adult_attack = 22.0
+adult_hp_multiplier = 3.5
+mysid_shrimp_ingredient = ExtResource("3_in882")
+nutrient_regen_per_sec = 5.0
+feed_nutrient_bonus = 25.0
+unit_name = "Mysid Shrimp"
+
+[node name="Body" parent="Visuals" parent_id_path=PackedInt32Array(573280943) index="0" unique_id=1264945379]
+scale = Vector2(0.2, 0.2)
+sprite_frames = SubResource("SpriteFrames_blk1m")
+animation = &"egg"

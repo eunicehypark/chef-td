@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://carnvx8elpn7g"]
+
+[ext_resource type="PackedScene" uid="uid://me60hnrxlci" path="res://combat/units/towers/tower.tscn" id="1_cj02g"]
+[ext_resource type="Script" uid="uid://dsxktn183e5kn" path="res://combat/units/towers/pom/pom_tower.gd" id="2_1dvq2"]
+[ext_resource type="PackedScene" uid="uid://bcr32h4rs2wmy" path="res://combat/units/towers/pom/mysid_shrimp/mysid_shrimp.tscn" id="3_blk1m"]
+[ext_resource type="Texture2D" uid="uid://blakgeeeva357" path="res://combat/units/towers/pom/pom-ph.png" id="4_hhsc4"]
+
+[node name="Tower" unique_id=737611061 instance=ExtResource("1_cj02g")]
+script = ExtResource("2_1dvq2")
+mysid_shrimp_scene = ExtResource("3_blk1m")
+max_algae = 100.0
+max_eggs = 3
+max_total_shrimp = 3
+fallback_shrimp_range_px = 128.0
+pom_melee_damage = 12
+pom_attack_interval = 1.0
+unit_name = "Pom"
+
+[node name="Sprite2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="0" unique_id=1760484994]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("4_hhsc4")
+
+[node name="Polygon2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="1" unique_id=26351843]
+visible = false

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ApparatusDropTable" format=3 uid="uid://dtqbn7hrnmrj7"]
+
+[ext_resource type="Resource" uid="uid://dq7e78kytg1u6" path="res://cooking/apparatus/base_app_catalog.tres" id="1_4fui5"]
+[ext_resource type="Script" uid="uid://hjjle2k4h4js" path="res://cooking/apparatus/cooking_apparatus_data.gd" id="1_fjdy6"]
+[ext_resource type="Script" uid="uid://wyisfeqxlemj" path="res://cooking/tables/apparatus_drop_table.gd" id="2_4fui5"]
+
+[resource]
+script = ExtResource("2_4fui5")
+catalog = ExtResource("1_4fui5")
+normal_chance = 1.0
+metadata/_custom_type_script = "uid://wyisfeqxlemj"

@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://me60hnrxlci"]
+
+[ext_resource type="Script" uid="uid://dxuyrr23u82iu" path="res://combat/units/towers/tower.gd" id="1_l0kr2"]
+[ext_resource type="PackedScene" uid="uid://5g5ctdnbh48n" path="res://ui/health_bar.tscn" id="2_uwxie"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vedim"]
+
+[node name="Tower" type="Node2D" unique_id=737611061]
+script = ExtResource("1_l0kr2")
+
+[node name="Body" type="Sprite2D" parent="." unique_id=574800299]
+
+[node name="Sprite2D" type="Sprite2D" parent="Body" unique_id=1760484994]
+
+[node name="Polygon2D" type="Polygon2D" parent="Body" unique_id=26351843]
+color = Color(0.94704086, 1, 0.54145217, 1)
+polygon = PackedVector2Array(8, -1, 0, 14, -5, 2, -9, -7, 1, -22, -1, -12, 5, -6)
+uv = PackedVector2Array(20.5, -2, 6.5, 0, -36.5, -55, 7.5, -57, 2.5, -29)
+
+[node name="Muzzle" type="Marker2D" parent="." unique_id=399957704]
+
+[node name="HealthBar" parent="." unique_id=771683866 instance=ExtResource("2_uwxie")]
+
+[node name="TriggerArea" type="Area2D" parent="." unique_id=1068948488]
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="TriggerArea" unique_id=919981339]
+shape = SubResource("RectangleShape2D_vedim")
+
+[node name="Cooldown" type="Timer" parent="." unique_id=644711533]

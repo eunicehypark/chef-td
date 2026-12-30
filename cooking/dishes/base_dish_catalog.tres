@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="DishCatalog" format=3 uid="uid://yyqfsjkknbcd"]
+
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="1_ubrcj"]
+[ext_resource type="Script" uid="uid://bdjych3u2a70u" path="res://cooking/dishes/dish_catalog.gd" id="2_5nrcy"]
+[ext_resource type="Resource" uid="uid://bfk7j8brstimp" path="res://cooking/dishes/kelp_stew.tres" id="2_eopwf"]
+[ext_resource type="Resource" uid="uid://deygjxok4kpww" path="res://cooking/dishes/kelpcha_jelly.tres" id="3_nnvmf"]
+[ext_resource type="Resource" uid="uid://bulu54728sv0a" path="res://cooking/dishes/pure_water_recipe.tres" id="4_water_recipe"]
+[ext_resource type="Resource" uid="uid://burfjei2y3stl" path="res://cooking/dishes/pearlwater_siphon.tres" id="5_pearlwater_siphon"]
+[ext_resource type="Resource" path="res://cooking/dishes/pearly_crunchy_shrimp.tres" id="6_pearly_crunchy_shrimp"]
+
+[resource]
+script = ExtResource("2_5nrcy")
+dishes = Array[ExtResource("1_ubrcj")]([ExtResource("2_eopwf"), ExtResource("3_nnvmf"), ExtResource("4_water_recipe"), ExtResource("5_pearlwater_siphon"), ExtResource("6_pearly_crunchy_shrimp")])
+metadata/_custom_type_script = "uid://bdjych3u2a70u"

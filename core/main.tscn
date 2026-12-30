@@ -1,0 +1,224 @@
+[gd_scene format=3 uid="uid://fgaf0qqyh1p7"]
+
+[ext_resource type="Script" uid="uid://drtfp0wquxc71" path="res://core/main.gd" id="1_slld4"]
+[ext_resource type="Resource" uid="uid://dq7e78kytg1u6" path="res://cooking/apparatus/base_app_catalog.tres" id="3_slld4"]
+[ext_resource type="Resource" uid="uid://yyqfsjkknbcd" path="res://cooking/dishes/base_dish_catalog.tres" id="4_bc33c"]
+[ext_resource type="Resource" uid="uid://b7rc5qtpxfdnu" path="res://cooking/ingredients/base_ingredient_catalog.tres" id="4_i2u5h"]
+[ext_resource type="Resource" uid="uid://fimevnsqg88i" path="res://cooking/dishes/tasteless_stew.tres" id="5_s2qte"]
+[ext_resource type="PackedScene" uid="uid://dai0ieeowvxj1" path="res://board/board.tscn" id="6_t1twr"]
+[ext_resource type="PackedScene" uid="uid://me60hnrxlci" path="res://combat/units/towers/tower.tscn" id="7_ux08l"]
+[ext_resource type="Script" uid="uid://ctj6v7kn52bw1" path="res://board/board_drop_zone.gd" id="8_l1ude"]
+[ext_resource type="PackedScene" uid="uid://b5kao46ffofpm" path="res://ui/ui_hud.tscn" id="13_7ua4h"]
+[ext_resource type="Script" uid="uid://bpv8obieqv3sw" path="res://board/arena_layout.gd" id="13_13j2v"]
+[ext_resource type="PackedScene" uid="uid://ckes55nijq1n4" path="res://combat/units/crystal.tscn" id="14_8dldp"]
+[ext_resource type="Script" uid="uid://dvwyfg00gb3sl" path="res://core/wave_spawner.gd" id="15_fc6mm"]
+[ext_resource type="Script" uid="uid://c47qefhwumf1l" path="res://core/cooking_controller.gd" id="15_ge7io"]
+[ext_resource type="PackedScene" uid="uid://bjjuj1p2msayn" path="res://combat/scenes/enemy.tscn" id="16_bf7nl"]
+[ext_resource type="PackedScene" path="res://combat/scenes/soul_mite.tscn" id="16_soulmite"]
+[ext_resource type="PackedScene" uid="uid://genericboss" path="res://combat/scenes/boss.tscn" id="16_boss"]
+[ext_resource type="PackedScene" uid="uid://buudy0vodtlu6" path="res://cooking/cooking_window.tscn" id="17_6626w"]
+[ext_resource type="PackedScene" uid="uid://cwjntn1oxfacr" path="res://ui/tower_inventory_window.tscn" id="18_h4ms1"]
+[ext_resource type="PackedScene" uid="uid://mwogebjs35di" path="res://rewards/reward_window.tscn" id="19_a5eqr"]
+[ext_resource type="Script" uid="uid://c3cdgamgo6bhx" path="res://core/combat_controller.gd" id="20_i2u5h"]
+[ext_resource type="Resource" uid="uid://d4fx4e7rvdknb" path="res://rewards/run_choices/base_run_choice_drop_table.tres" id="21_l1ude"]
+[ext_resource type="Script" uid="uid://dlns3y5fc0ssj" path="res://core/events_controller.gd" id="22_l1ude"]
+[ext_resource type="PackedScene" uid="uid://dl4m1e13of6p" path="res://shared/dialogue/dialogue_stage.tscn" id="23_s2qte"]
+[ext_resource type="Script" uid="uid://byt7k2k0gad8x" path="res://rewards/run_choice_director.gd" id="24_t1twr"]
+[ext_resource type="Script" uid="uid://gfimr3sd7hgc" path="res://core/trail_controller.gd" id="25_ux08l"]
+[ext_resource type="Script" uid="uid://dm1buu0mvnj74" path="res://core/setup_controller.gd" id="26_ka5r3"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_cycle.tres" id="27_kelp_cycle"]
+
+[node name="Main" type="Node2D" unique_id=1647377354 node_paths=PackedStringArray("ui_hud", "board", "board_drop_zone", "arena_layout", "dialogue_stage", "combat_controller", "events_controller", "setup_controller", "trail_controller", "cooking_window", "cooking_controller", "tower_inventory_window", "reward_window", "victory_layer", "victory_retry_button")]
+script = ExtResource("1_slld4")
+ui_hud = NodePath("UILayer/UIHud")
+board = NodePath("Board")
+board_drop_zone = NodePath("BoardDropZone")
+arena_layout = NodePath("ArenaLayout")
+dialogue_stage = NodePath("CanvasLayer/DialogueStage")
+combat_controller = NodePath("CombatController")
+events_controller = NodePath("EventsController")
+setup_controller = NodePath("SetupController")
+trail_controller = NodePath("TrailController")
+cooking_window = NodePath("CookingWindow")
+cooking_controller = NodePath("CookingController")
+dish_catalog = ExtResource("4_bc33c")
+apparatus_catalog = ExtResource("3_slld4")
+ingredient_catalog = ExtResource("4_i2u5h")
+fallback_dish = ExtResource("5_s2qte")
+debug_tasteless_stew = ExtResource("5_s2qte")
+dish_catalog_path = null
+apparatus_catalog_path = null
+ingredient_catalog_path = null
+tower_inventory_window = NodePath("TowerInventoryWindow")
+reward_window = NodePath("RewardWindow")
+victory_layer = NodePath("VictoryLayer")
+victory_retry_button = NodePath("VictoryLayer/VictoryPanel/VBoxContainer/VictoryRetryButton")
+hero_id = null
+hud_left_reserve = null
+hud_top_reserve = null
+hud_bottom_reserve = null
+hud_right_reserve = null
+blocked_hero_cols = null
+blocked_hero_rows = null
+
+[node name="Board" parent="." unique_id=908330086 instance=ExtResource("6_t1twr")]
+tower_scene = ExtResource("7_ux08l")
+
+[node name="EnemySpawns" type="Node2D" parent="." unique_id=1274979489]
+
+[node name="Lane0" type="Marker2D" parent="EnemySpawns" unique_id=1460180395]
+
+[node name="Lane1" type="Marker2D" parent="EnemySpawns" unique_id=1159121236]
+
+[node name="Lane2" type="Marker2D" parent="EnemySpawns" unique_id=881468121]
+
+[node name="Lane3" type="Marker2D" parent="EnemySpawns" unique_id=2147350951]
+
+[node name="Lane4" type="Marker2D" parent="EnemySpawns" unique_id=1218894305]
+
+[node name="WaveTimer" type="Timer" parent="." unique_id=1174087639]
+
+[node name="CanvasLayer" parent="." unique_id=1357951751 instance=ExtResource("23_s2qte")]
+
+[node name="DefeatLayer" type="CanvasLayer" parent="." unique_id=17107490]
+layer = 50
+visible = false
+
+[node name="DefeatPanel" type="PanelContainer" parent="DefeatLayer" unique_id=963237725]
+custom_minimum_size = Vector2(320, 180)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -160.0
+offset_top = -90.0
+offset_right = 160.0
+offset_bottom = 90.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="DefeatLayer/DefeatPanel" unique_id=535042551]
+layout_mode = 2
+alignment = 1
+
+[node name="DefeatLabel" type="Label" parent="DefeatLayer/DefeatPanel/VBoxContainer" unique_id=525745769]
+layout_mode = 2
+text = "Your crystal is destroyed."
+horizontal_alignment = 1
+
+[node name="RetryButton" type="Button" parent="DefeatLayer/DefeatPanel/VBoxContainer" unique_id=440924283]
+layout_mode = 2
+text = "Retry"
+
+[node name="VictoryLayer" type="CanvasLayer" parent="." unique_id=264001901]
+layer = 50
+visible = false
+
+[node name="VictoryPanel" type="PanelContainer" parent="VictoryLayer" unique_id=264001902]
+custom_minimum_size = Vector2(360, 210)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -105.0
+offset_right = 180.0
+offset_bottom = 105.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="VictoryLayer/VictoryPanel" unique_id=264001903]
+layout_mode = 2
+alignment = 1
+
+[node name="VictoryLabel" type="Label" parent="VictoryLayer/VictoryPanel/VBoxContainer" unique_id=264001904]
+layout_mode = 2
+text = "The final boss is defeated. Your run is complete!"
+horizontal_alignment = 1
+
+[node name="VictoryRetryButton" type="Button" parent="VictoryLayer/VictoryPanel/VBoxContainer" unique_id=264001905]
+layout_mode = 2
+text = "Play Again"
+
+[node name="ArenaLayout" type="Node" parent="." unique_id=1642625565 node_paths=PackedStringArray("board", "drop_zone", "enemy_spawns")]
+script = ExtResource("13_13j2v")
+board = NodePath("../Board")
+drop_zone = NodePath("../BoardDropZone")
+enemy_spawns = NodePath("../EnemySpawns")
+crystal_scene = ExtResource("14_8dldp")
+
+[node name="WaveSpawner" type="Node" parent="." unique_id=1700324520 node_paths=PackedStringArray("board", "enemy_spawns", "timer")]
+script = ExtResource("15_fc6mm")
+board = NodePath("../Board")
+enemy_spawns = NodePath("../EnemySpawns")
+timer = NodePath("../WaveTimer")
+enemy_scene = ExtResource("16_bf7nl")
+active_cycle = ExtResource("27_kelp_cycle")
+soul_mite_scene = ExtResource("16_soulmite")
+boss_scene = ExtResource("16_boss")
+
+[node name="BoardDropZone" type="Control" parent="." unique_id=1752903831]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("8_l1ude")
+metadata/_custom_type_script = "uid://ctj6v7kn52bw1"
+
+[node name="CookingWindow" parent="." unique_id=1768075666 instance=ExtResource("17_6626w")]
+
+[node name="TowerInventoryWindow" parent="." unique_id=2135630749 instance=ExtResource("18_h4ms1")]
+
+[node name="RewardWindow" parent="." unique_id=786248162 instance=ExtResource("19_a5eqr")]
+
+[node name="RunChoiceDirector" type="Node" parent="." unique_id=1135821032]
+script = ExtResource("24_t1twr")
+metadata/_custom_type_script = "uid://byt7k2k0gad8x"
+
+[node name="CookingController" type="Node" parent="." unique_id=1122703207]
+script = ExtResource("15_ge7io")
+metadata/_custom_type_script = "uid://c47qefhwumf1l"
+
+[node name="CombatController" type="Node" parent="." unique_id=1468547040 node_paths=PackedStringArray("wave_spawner", "defeat_layer", "retry_button")]
+script = ExtResource("20_i2u5h")
+wave_spawner = NodePath("../WaveSpawner")
+defeat_layer = NodePath("../DefeatLayer")
+retry_button = NodePath("../DefeatLayer/DefeatPanel/VBoxContainer/RetryButton")
+metadata/_custom_type_script = "uid://c3cdgamgo6bhx"
+
+[node name="EventsController" type="Node" parent="." unique_id=2105247600 node_paths=PackedStringArray("reward_controller", "dialogue_stage")]
+script = ExtResource("22_l1ude")
+reward_controller = NodePath("../RewardWindow")
+dialogue_stage = NodePath("../CanvasLayer/DialogueStage")
+choice_drop_table = ExtResource("21_l1ude")
+active_cycle = ExtResource("27_kelp_cycle")
+metadata/_custom_type_script = "uid://dlns3y5fc0ssj"
+
+[node name="SetupController" type="Node" parent="." unique_id=1933055894 node_paths=PackedStringArray("board", "drop_zone", "cooking_controller", "cooking_window", "tower_inventory_window")]
+script = ExtResource("26_ka5r3")
+board = NodePath("../Board")
+drop_zone = NodePath("../BoardDropZone")
+cooking_controller = NodePath("../CookingController")
+cooking_window = NodePath("../CookingWindow")
+tower_inventory_window = NodePath("../TowerInventoryWindow")
+metadata/_custom_type_script = "uid://dm1buu0mvnj74"
+
+[node name="UILayer" type="CanvasLayer" parent="." unique_id=530188774]
+layer = 19
+
+[node name="UIHud" parent="UILayer" unique_id=1135964775 instance=ExtResource("13_7ua4h")]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="TrailController" type="Node" parent="." unique_id=2020505285]
+script = ExtResource("25_ux08l")
+metadata/_custom_type_script = "uid://gfimr3sd7hgc"
+
+[editable path="CanvasLayer"]

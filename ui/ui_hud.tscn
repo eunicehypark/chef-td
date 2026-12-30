@@ -1,0 +1,382 @@
+[gd_scene format=3 uid="uid://b5kao46ffofpm"]
+
+[ext_resource type="Script" uid="uid://38nf66im1ekh" path="res://ui/ui_hud.gd" id="1_hud"]
+[ext_resource type="Script" uid="uid://c8gdm805bi06i" path="res://ui/skill_bar.gd" id="2_nwbqw"]
+[ext_resource type="PackedScene" uid="uid://c6r4xu02pnuyl" path="res://ui/trail_map_widget.tscn" id="2_tov38"]
+
+[node name="UIHud" type="Control" unique_id=1915506904 node_paths=PackedStringArray("skill_bar", "trail_map_widget", "bottom_skills_bar", "arena_viewport_slot", "side_extras_container", "cook_button", "tower_button", "reset_button", "start_wave_button", "hero_name_label", "hero_level_label", "hp_bar_wrap", "hp_bar", "hp_bar_label", "hero_shield_bar", "mana_bar_wrap", "mana_bar", "mana_bar_label", "inspect_hp_bar_wrap", "inspect_hp_bar", "inspect_hp_bar_label", "inspect_res_bar_wrap", "inspect_res_bar", "inspect_res_bar_label", "hero_portrait_rect", "wave_label", "phase_label", "inspect_name_label", "inspect_meta_label", "inspect_stats_label", "inspect_portrait_rect")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+script = ExtResource("1_hud")
+skill_bar = NodePath("RootMargin/OuterVBox/BottomSkillsBar")
+trail_map_widget = NodePath("RootMargin/OuterVBox/MiddleRow/TrailMapWidget")
+bottom_skills_bar = NodePath("RootMargin/OuterVBox/BottomSkillsBar")
+arena_viewport_slot = NodePath("RootMargin/OuterVBox/MiddleRow/ArenaViewportSlot")
+side_extras_container = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/SideExtrasScroll/SideExtrasContainer")
+cook_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/CookButton")
+tower_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/TowerButton")
+reset_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/ResetButton")
+start_wave_button = NodePath("RootMargin/OuterVBox/WaveControlStrip/WaveControlRow/StartWaveButton")
+hero_name_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HeaderRow/HeroNameLabel")
+hero_level_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HeaderRow/HeroLevelLabel")
+hp_bar_wrap = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap")
+hp_bar = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap/HpBar")
+hp_bar_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap/HpLabel")
+hero_shield_bar = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ShieldBarWrap/ShieldBar")
+mana_bar_wrap = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap")
+mana_bar = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap/ManaBar")
+mana_bar_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap/ManaLabel")
+inspect_hp_bar_wrap = NodePath("RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectBars/InspectHpBarWrap")
+inspect_hp_bar = NodePath("RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectBars/InspectHpBarWrap/InspectHpBar")
+inspect_hp_bar_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap/HpLabel")
+inspect_res_bar_wrap = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap")
+inspect_res_bar = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap/ManaBar")
+inspect_res_bar_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap/ManaLabel")
+hero_portrait_rect = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroPortrait")
+wave_label = NodePath("RootMargin/OuterVBox/WaveControlStrip/WaveControlRow/WaveLabel")
+phase_label = NodePath("RootMargin/OuterVBox/WaveControlStrip/WaveControlRow/PhaseLabel")
+inspect_name_label = NodePath("RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectNameLabel")
+inspect_meta_label = NodePath("RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectMetaLabel")
+inspect_stats_label = NodePath("RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectStatsLabel")
+inspect_portrait_rect = NodePath("RootMargin/OuterVBox/TopBar/InspectCard/InspectPortrait")
+
+[node name="RootMargin" type="MarginContainer" parent="." unique_id=1772749445]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="OuterVBox" type="VBoxContainer" parent="RootMargin" unique_id=664049680]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="TopBar" type="HBoxContainer" parent="RootMargin/OuterVBox" unique_id=113034371]
+custom_minimum_size = Vector2(0, 88)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeroCard" type="PanelContainer" parent="RootMargin/OuterVBox/TopBar" unique_id=1295642125]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.4
+
+[node name="HeroCardMarginContainer" type="MarginContainer" parent="RootMargin/OuterVBox/TopBar/HeroCard" unique_id=276075961]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 10
+
+[node name="HeroRow" type="HBoxContainer" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer" unique_id=1578578953]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="HeroPortrait" type="TextureRect" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow" unique_id=236946876]
+custom_minimum_size = Vector2(72, 72)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeroInfo" type="VBoxContainer" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow" unique_id=919712376]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="HeaderRow" type="HBoxContainer" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo" unique_id=1944310030]
+layout_mode = 2
+
+[node name="HeroNameLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HeaderRow" unique_id=852049382]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Hero"
+text_overrun_behavior = 3
+
+[node name="HeroLevelLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HeaderRow" unique_id=765297308]
+layout_mode = 2
+text = "Lv 1"
+
+[node name="ShieldBarWrap" type="Control" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo" unique_id=781799851]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+
+[node name="ShieldBar" type="ProgressBar" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ShieldBarWrap" unique_id=171656904]
+custom_minimum_size = Vector2(8, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+show_percentage = false
+
+[node name="ShieldLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ShieldBarWrap" unique_id=1596229760]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 23.0
+
+[node name="HpBarWrap" type="Control" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo" unique_id=259014564]
+custom_minimum_size = Vector2(0, 12)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="HpBar" type="ProgressBar" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap" unique_id=492187780]
+modulate = Color(0.18039216, 0.92941177, 0.2509804, 1)
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+value = 100.0
+show_percentage = false
+
+[node name="HpLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap" unique_id=1897463559]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_alignment = 1
+
+[node name="ManaBarWrap" type="Control" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo" unique_id=1542056708]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="ManaBar" type="ProgressBar" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap" unique_id=1602235479]
+custom_minimum_size = Vector2(0, 8)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+value = 100.0
+show_percentage = false
+
+[node name="ManaLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap" unique_id=1534094568]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="InspectCard" type="PanelContainer" parent="RootMargin/OuterVBox/TopBar" unique_id=658368961]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.2
+
+[node name="InspectPortrait" type="TextureRect" parent="RootMargin/OuterVBox/TopBar/InspectCard" unique_id=555963323]
+custom_minimum_size = Vector2(64, 64)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="InspectRow" type="HBoxContainer" parent="RootMargin/OuterVBox/TopBar/InspectCard" unique_id=582055028]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="InspectStatsLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow" unique_id=504906256]
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="InspectInfo" type="VBoxContainer" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow" unique_id=1655855355]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 2
+
+[node name="InspectNameLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo" unique_id=119013883]
+layout_mode = 2
+text = "No Target"
+text_overrun_behavior = 3
+
+[node name="InspectMetaLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo" unique_id=1870067428]
+layout_mode = 2
+text = "Right-click a unit"
+autowrap_mode = 2
+
+[node name="InspectBars" type="VBoxContainer" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo" unique_id=2063800460]
+layout_mode = 2
+
+[node name="InspectHpBarWrap" type="Control" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectBars" unique_id=48409484]
+custom_minimum_size = Vector2(0, 18)
+layout_mode = 2
+
+[node name="InspectHpBar" type="ProgressBar" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectBars/InspectHpBarWrap" unique_id=1155601134]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+show_percentage = false
+
+[node name="InspectHpLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectBars/InspectHpBarWrap" unique_id=1843126441]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="InspectResourceBarWrap" type="Control" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectBars" unique_id=1653845362]
+custom_minimum_size = Vector2(0, 10)
+layout_mode = 2
+
+[node name="InspectResourceBar" type="ProgressBar" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectBars/InspectResourceBarWrap" unique_id=1795649989]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+show_percentage = false
+
+[node name="InspectResourceLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/InspectCard/InspectRow/InspectInfo/InspectBars/InspectResourceBarWrap" unique_id=476241949]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+maximum_font_size = 40
+
+[node name="WaveControlStrip" type="PanelContainer" parent="RootMargin/OuterVBox" unique_id=134497473]
+custom_minimum_size = Vector2(0, 46)
+layout_mode = 2
+
+[node name="WaveControlRow" type="HBoxContainer" parent="RootMargin/OuterVBox/WaveControlStrip" unique_id=191415739]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="WaveLabel" type="Label" parent="RootMargin/OuterVBox/WaveControlStrip/WaveControlRow" unique_id=1612157895]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+text = "Wave 1"
+vertical_alignment = 1
+
+[node name="PhaseLabel" type="Label" parent="RootMargin/OuterVBox/WaveControlStrip/WaveControlRow" unique_id=1011901303]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Prep"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StartWaveButton" type="Button" parent="RootMargin/OuterVBox/WaveControlStrip/WaveControlRow" unique_id=1310184462]
+custom_minimum_size = Vector2(170, 34)
+layout_mode = 2
+text = "Start Wave"
+
+[node name="MiddleRow" type="HBoxContainer" parent="RootMargin/OuterVBox" unique_id=1113422615]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="LeftRail" type="PanelContainer" parent="RootMargin/OuterVBox/MiddleRow" unique_id=2095437449]
+custom_minimum_size = Vector2(124, 0)
+layout_mode = 2
+
+[node name="ActionButtons" type="VBoxContainer" parent="RootMargin/OuterVBox/MiddleRow/LeftRail" unique_id=8802504]
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="CookButton" type="Button" parent="RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons" unique_id=1854812949]
+layout_mode = 2
+text = "Cook"
+
+[node name="TowerButton" type="Button" parent="RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons" unique_id=1923026233]
+layout_mode = 2
+text = "Tower"
+
+[node name="ResetButton" type="Button" parent="RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons" unique_id=426538531]
+layout_mode = 2
+text = "Reset"
+
+[node name="SideExtrasScroll" type="ScrollContainer" parent="RootMargin/OuterVBox/MiddleRow/LeftRail" unique_id=117892279]
+layout_mode = 2
+size_flags_vertical = 3
+mouse_filter = 2
+horizontal_scroll_mode = 0
+
+[node name="SideExtrasContainer" type="VBoxContainer" parent="RootMargin/OuterVBox/MiddleRow/LeftRail/SideExtrasScroll" unique_id=683614029]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="ArenaViewportSlot" type="Control" parent="RootMargin/OuterVBox/MiddleRow" unique_id=2137878837]
+layout_mode = 2
+size_flags_horizontal = 19
+size_flags_vertical = 19
+mouse_filter = 2
+
+[node name="TrailMapWidget" parent="RootMargin/OuterVBox/MiddleRow" unique_id=1829988998 instance=ExtResource("2_tov38")]
+custom_maximum_size = Vector2(150, -1)
+layout_mode = 2
+
+[node name="BottomSkillsBar" type="HBoxContainer" parent="RootMargin/OuterVBox" unique_id=1807132643]
+custom_minimum_size = Vector2(0, 52)
+layout_mode = 2
+theme_override_constants/separation = 6
+alignment = 1
+script = ExtResource("2_nwbqw")
+
+[node name="SkillQ" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2011288543]
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+text = "[1]"
+
+[node name="SkillW" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2135356037]
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+text = "[2]"
+
+[node name="SkillE" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=578417851]
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+text = "[3]"
+
+[node name="SkillR" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2015583320]
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+text = "[4]"
+
+[node name="Skill1" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=1878571475]
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+text = "[5]"
+
+[node name="Skill2" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2133280635]
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+text = "[6]"
+
+[node name="Skill3" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=1414227011]
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+text = "[7]"
+
+[node name="Skill4" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=391274323]
+custom_minimum_size = Vector2(68, 48)
+layout_mode = 2
+text = "[8]"

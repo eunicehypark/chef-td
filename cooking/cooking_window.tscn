@@ -1,0 +1,312 @@
+[gd_scene load_steps=2 format=3 uid="uid://buudy0vodtlu6"]
+
+[ext_resource type="Script" uid="uid://dkclppbo7pki0" path="res://cooking/cooking_window.gd" id="1_5n5d3"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_station"]
+bg_color = Color(0.055, 0.16, 0.2, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.25, 0.78, 0.72, 0.9)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 14.0
+content_margin_top = 12.0
+content_margin_right = 14.0
+content_margin_bottom = 12.0
+
+[node name="CookingWindow" type="CanvasLayer" unique_id=1768075666 node_paths=PackedStringArray("close_button", "pouch_row", "apparatus_option", "fire_label", "recipes_list", "cook_button", "feed_button", "tooltip_panel", "tooltip_label", "pot_slots_box", "pot_preview_label", "ingredient_tab_all", "ingredient_tab_common", "ingredient_tab_rare", "ingredient_tab_legendary", "dish_tab_all", "dish_tab_owned", "dish_tab_cookable", "recipe_preview_panel", "recipe_preview_icon", "recipe_preview_name", "recipe_preview_stats", "recipe_preview_ingredients")]
+layer = 20
+visible = false
+script = ExtResource("1_5n5d3")
+close_button = NodePath("RootMargin/MainPanel/RootVBox/HeaderBar/CloseButton")
+pouch_row = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientScroll/IngredientGrid")
+apparatus_option = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/ApparatusOption")
+fire_label = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/VBoxContainer/ChargesLabel")
+recipes_list = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishScroll/DishGridContainer")
+cook_button = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/CookButton")
+feed_button = NodePath("RootMargin/MainPanel/RootVBox/BottomActionsBar/FeedButton")
+status_label = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/StatusLabel")
+tooltip_panel = NodePath("TooltipPanel")
+tooltip_label = NodePath("TooltipPanel/TooltipMargin/TooltipLabel")
+pot_slots_box = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/VBoxContainer/PotSlotsBox")
+pot_preview_label = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/VBoxContainer/FireLabel")
+ingredient_tab_all = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientTabs/TabAll")
+ingredient_tab_common = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientTabs/TabCommon")
+ingredient_tab_rare = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientTabs/TabRare")
+ingredient_tab_legendary = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientTabs/TabLegendary")
+dish_tab_all = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishTabs/TabAllDishes")
+dish_tab_owned = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishTabs/TabOwnedDishes")
+dish_tab_cookable = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishTabs/TabCanCookDishes")
+recipe_preview_panel = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel")
+recipe_preview_icon = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox/PreviewHeader/PreviewIcon")
+recipe_preview_name = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox/PreviewHeader/PreviewName")
+recipe_preview_stats = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox/PreviewStats")
+recipe_preview_ingredients = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox/PreviewIngredients")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=438137118]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.035, 0.09, 0.13, 0.82)
+
+[node name="RootMargin" type="MarginContainer" parent="." unique_id=279423046]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="MainPanel" type="PanelContainer" parent="RootMargin" unique_id=146065254]
+layout_mode = 2
+size_flags_horizontal = 17
+
+[node name="RootVBox" type="VBoxContainer" parent="RootMargin/MainPanel" unique_id=1093114471]
+layout_mode = 2
+size_flags_horizontal = 17
+size_flags_vertical = 17
+
+[node name="HeaderBar" type="HBoxContainer" parent="RootMargin/MainPanel/RootVBox" unique_id=612655148]
+layout_mode = 2
+size_flags_horizontal = 17
+
+[node name="TitleLabel" type="Label" parent="RootMargin/MainPanel/RootVBox/HeaderBar" unique_id=134727802]
+layout_mode = 2
+size_flags_horizontal = 19
+text = "Campfire"
+
+[node name="Spacer" type="Control" parent="RootMargin/MainPanel/RootVBox/HeaderBar" unique_id=317856690]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="CloseButton" type="Button" parent="RootMargin/MainPanel/RootVBox/HeaderBar" unique_id=756835056]
+layout_mode = 2
+size_flags_horizontal = 8
+text = "X"
+
+[node name="ColumnsHBox" type="HBoxContainer" parent="RootMargin/MainPanel/RootVBox" unique_id=651638937]
+layout_mode = 2
+size_flags_horizontal = 17
+size_flags_vertical = 19
+
+[node name="LeftColumn" type="VBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox" unique_id=639143458]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 17
+size_flags_stretch_ratio = 1.1
+
+[node name="IngredientsHeader" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn" unique_id=1356155369]
+layout_mode = 2
+size_flags_vertical = 1
+text = "INGREDIENTS"
+
+[node name="IngredientTabs" type="HBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn" unique_id=1715500553]
+layout_mode = 2
+
+[node name="TabAll" type="Button" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientTabs" unique_id=1352952742]
+layout_mode = 2
+toggle_mode = true
+text = "ALL"
+
+[node name="TabCommon" type="Button" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientTabs" unique_id=112622332]
+layout_mode = 2
+toggle_mode = true
+text = "COMMON"
+
+[node name="TabRare" type="Button" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientTabs" unique_id=743368383]
+layout_mode = 2
+toggle_mode = true
+text = "RARE"
+
+[node name="TabLegendary" type="Button" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientTabs" unique_id=271561076]
+layout_mode = 2
+toggle_mode = true
+text = "LEGENDARY"
+
+[node name="IngredientScroll" type="ScrollContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn" unique_id=1822584971]
+layout_mode = 2
+size_flags_vertical = 19
+
+[node name="IngredientGrid" type="GridContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/LeftColumn/IngredientScroll" unique_id=1866995477]
+layout_mode = 2
+columns = 3
+
+[node name="CenterColumn" type="VBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox" unique_id=1312457088]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 17
+size_flags_stretch_ratio = 0.9
+alignment = 1
+
+[node name="StationPanel" type="PanelContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn" unique_id=1312457090]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_station")
+
+[node name="StationVBox" type="VBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel" unique_id=1312457091]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="RecipePreviewPanel" type="PanelContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox" unique_id=1777770001]
+visible = false
+layout_mode = 2
+
+[node name="PreviewMargin" type="MarginContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel" unique_id=1777770002]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="PreviewVBox" type="VBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin" unique_id=1777770003]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="PreviewHeader" type="HBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox" unique_id=1777770004]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PreviewIcon" type="TextureRect" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox/PreviewHeader" unique_id=1777770005]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PreviewName" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox/PreviewHeader" unique_id=1777770006]
+layout_mode = 2
+size_flags_horizontal = 3
+vertical_alignment = 1
+
+[node name="PreviewStats" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox" unique_id=1777770007]
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="PreviewIngredients" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/RecipePreviewPanel/PreviewMargin/PreviewVBox" unique_id=1777770008]
+layout_mode = 2
+autowrap_mode = 2
+
+[node name="StationLabel" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox" unique_id=1777770009]
+layout_mode = 2
+text = "COOKING STATION"
+horizontal_alignment = 1
+
+[node name="ApparatusOption" type="OptionButton" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox" unique_id=1746413832]
+layout_mode = 2
+
+[node name="FireSpacer" type="Control" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox" unique_id=951718965]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 10)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox" unique_id=2025791872]
+layout_mode = 2
+
+[node name="ChargesLabel" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/VBoxContainer" unique_id=1928374650]
+layout_mode = 2
+text = "Charges: Unlimited"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PotSlotsBox" type="HBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/VBoxContainer" unique_id=381170536]
+layout_mode = 2
+size_flags_horizontal = 4
+alignment = 1
+
+[node name="FireLabel" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/VBoxContainer" unique_id=1564296105]
+layout_mode = 2
+text = "🔥 POT"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="PotHint" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/VBoxContainer" unique_id=1564296106]
+layout_mode = 2
+text = "Choose ingredients from the left. Right-click an ingredient to remove it."
+autowrap_mode = 2
+horizontal_alignment = 1
+
+[node name="CookButton" type="Button" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox" unique_id=1995515981]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "COOK SELECTED INGREDIENTS"
+
+[node name="StatusLabel" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox" unique_id=1995515982]
+custom_minimum_size = Vector2(0, 34)
+layout_mode = 2
+autowrap_mode = 2
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightColumn" type="VBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox" unique_id=1373688957]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 17
+size_flags_stretch_ratio = 1.1
+
+[node name="DishesHeader" type="Label" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn" unique_id=1982836549]
+layout_mode = 2
+text = "DISHES"
+
+[node name="DishTabs" type="HBoxContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn" unique_id=498106832]
+layout_mode = 2
+
+[node name="TabAllDishes" type="Button" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishTabs" unique_id=1393621081]
+layout_mode = 2
+toggle_mode = true
+text = "ALL"
+
+[node name="TabOwnedDishes" type="Button" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishTabs" unique_id=767473219]
+layout_mode = 2
+toggle_mode = true
+text = "PREPARED"
+
+[node name="TabCanCookDishes" type="Button" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishTabs" unique_id=1639507234]
+layout_mode = 2
+toggle_mode = true
+text = "COOKABLE"
+
+[node name="DishScroll" type="ScrollContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn" unique_id=61400127]
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+size_flags_horizontal = 17
+size_flags_vertical = 19
+horizontal_scroll_mode = 0
+
+[node name="DishGridContainer" type="GridContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishScroll" unique_id=1442269986]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="BottomActionsBar" type="HBoxContainer" parent="RootMargin/MainPanel/RootVBox" unique_id=1888880001]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="FeedButton" type="Button" parent="RootMargin/MainPanel/RootVBox/BottomActionsBar" unique_id=1433749176]
+custom_minimum_size = Vector2(210, 0)
+layout_mode = 2
+text = "FEED SELECTED DISH"
+
+[node name="TooltipPanel" type="PanelContainer" parent="." unique_id=190967974]
+visible = false
+z_index = 100
+offset_right = 40.0
+offset_bottom = 40.0
+mouse_filter = 2
+
+[node name="TooltipMargin" type="MarginContainer" parent="TooltipPanel" unique_id=1124907436]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="TooltipLabel" type="Label" parent="TooltipPanel/TooltipMargin" unique_id=1962924275]
+layout_mode = 2

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="RunChoice" format=3 uid="uid://dqngitclh7tps"]
+
+[ext_resource type="Script" uid="uid://4ky2bvcruo2" path="res://shared/dialogue/dialogue_option.gd" id="1_option"]
+[ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="2_choice"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="3_o5t4t"]
+[ext_resource type="Script" uid="uid://bbmu8pf052exf" path="res://rewards/choice_outcome.gd" id="3_outcome"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="4_eaucu"]
+[ext_resource type="Resource" uid="uid://d1kp5uvv5uyav" path="res://cooking/ingredients/base_ingredient_drop_table.tres" id="4_ingredients"]
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="5_pfhx7"]
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="7_wlsux"]
+
+[sub_resource type="Resource" id="Outcome_claim"]
+script = ExtResource("3_outcome")
+ingredient_drop_table = ExtResource("4_ingredients")
+ingredient_table_rolls = 4
+
+[sub_resource type="Resource" id="Option_claim"]
+script = ExtResource("1_option")
+label = "Claim the washed-up stores"
+reply_lines = PackedStringArray("The waterproof crates still hold usable ingredients.")
+outcome = SubResource("Outcome_claim")
+
+[resource]
+script = ExtResource("2_choice")
+id = &"kelp_brine_pantry"
+once_per_run = true
+dialogue_options = Array[ExtResource("1_option")]([SubResource("Option_claim")])
+title = "Brine Pantry"
+subtitle = "A storm has delivered a cache to the shore."
+speaker = "Hero"
+dialogue_lines = PackedStringArray("Half-buried crates bob against the kelp roots, caught there by the tide.")

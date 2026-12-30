@@ -1,0 +1,57 @@
+[gd_scene format=3 uid="uid://bjjuj1p2msayn"]
+
+[ext_resource type="Script" uid="uid://cv0pdxhtieiuc" path="res://combat/units/enemies/enemy.gd" id="1_xs3vq"]
+[ext_resource type="Texture2D" uid="uid://dn6uidg4o7n7f" path="res://combat/units/enemies/enemy.png" id="2_bx8i7"]
+[ext_resource type="PackedScene" uid="uid://5g5ctdnbh48n" path="res://ui/health_bar.tscn" id="2_bye8b"]
+[ext_resource type="Resource" uid="uid://d1kp5uvv5uyav" path="res://cooking/ingredients/base_ingredient_drop_table.tres" id="2_tggp1"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(44, 44)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_attack"]
+radius = 90.0
+
+[node name="Enemy" type="Node2D" unique_id=1790855696 groups=["enemies"]]
+script = ExtResource("1_xs3vq")
+drop_table = ExtResource("2_tggp1")
+unit_name = "Enemy"
+attack_range = 90.0
+apply_stats_attack_range = true
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1895792184]
+
+[node name="Body" type="Node2D" parent="Visuals" unique_id=1895792185]
+
+[node name="Polygon2D" type="Polygon2D" parent="Visuals/Body" unique_id=1895792183]
+visible = false
+color = Color(1, 0.45159358, 0.42920613, 1)
+polygon = PackedVector2Array(-22, -20, -14, 22, 24, 16, 10, -22)
+
+[node name="Sprite2D" type="Sprite2D" parent="Visuals/Body" unique_id=56784208]
+scale = Vector2(0.2, 0.2)
+texture = ExtResource("2_bx8i7")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visuals" unique_id=1895792186]
+
+[node name="HurtboxArea" type="Area2D" parent="." unique_id=1878867651]
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxArea" unique_id=1603105647]
+shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="AttackArea" type="Area2D" parent="." unique_id=1878867650]
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea" unique_id=1603105648]
+shape = SubResource("CircleShape2D_attack")
+
+[node name="Muzzle" type="Marker2D" parent="." unique_id=1878867652]
+position = Vector2(-30, 0)
+
+[node name="HealthBar" parent="." unique_id=771683866 instance=ExtResource("2_bye8b")]
+
+[node name="AttackTimer" type="Timer" parent="." unique_id=413592122]

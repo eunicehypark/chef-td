@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="CookingApparatusData" format=3 uid="uid://bvd6d67oua1ae"]
+
+[ext_resource type="Script" uid="uid://hjjle2k4h4js" path="res://cooking/apparatus/cooking_apparatus_data.gd" id="1_vial"]
+[ext_resource type="Texture2D" uid="uid://beme7ayivn0pr" path="res://cooking/apparatus/empty_vial-ph.png" id="2_icon"]
+
+[resource]
+script = ExtResource("1_vial")
+id = &"vial"
+display_name = "Vial"
+icon = ExtResource("2_icon")
+uses_charges = true
+max_charges = 99
+description = "A single-use vial. Each vial holds one charge and is consumed when Talax purifies water."

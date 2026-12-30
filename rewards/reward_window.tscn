@@ -1,0 +1,126 @@
+[gd_scene format=3 uid="uid://mwogebjs35di"]
+
+[ext_resource type="Script" uid="uid://06btvfrxhlam" path="res://rewards/reward_window.gd" id="1_xtrgx"]
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="2_xtrgx"]
+[ext_resource type="Resource" uid="uid://bqahedn7e7m5p" path="res://combat/units/towers/pearly/pearly.tres" id="3_xtrgx"]
+
+[node name="RewardWindow" type="CanvasLayer" unique_id=786248162 node_paths=PackedStringArray("title_label", "choices_container", "close_button", "dialogue_panel", "speaker_label", "dialogue_label", "options_container", "continue_button")]
+layer = 22
+visible = false
+script = ExtResource("1_xtrgx")
+tower_pool = Array[ExtResource("2_xtrgx")]([ExtResource("3_xtrgx")])
+title_label = NodePath("CenterContainer/RewardPanel/MarginContainer/RootVBox/HeaderRow/TitleLabel")
+choices_container = NodePath("CenterContainer/RewardPanel/MarginContainer/RootVBox/BodyScroll/ChoicesBox")
+close_button = NodePath("CenterContainer/RewardPanel/MarginContainer/RootVBox/HeaderRow/CloseButton")
+dialogue_panel = NodePath("CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel")
+speaker_label = NodePath("CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox/SpeakerLabel")
+dialogue_label = NodePath("CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox/DialogueScroll/DialogueLabel")
+options_container = NodePath("CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox/OptionsContainer")
+continue_button = NodePath("CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox/FooterRow/ContinueButton")
+
+[node name="Backdrop" type="ColorRect" parent="." unique_id=853972439]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.101960786, 0.25882354, 0.34901962, 0.7254902)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=917439006]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="RewardPanel" type="PanelContainer" parent="CenterContainer" unique_id=11874876]
+custom_minimum_size = Vector2(640, 420)
+layout_mode = 2
+
+[node name="MarginContainer" type="MarginContainer" parent="CenterContainer/RewardPanel" unique_id=72970365]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="RootVBox" type="VBoxContainer" parent="CenterContainer/RewardPanel/MarginContainer" unique_id=784070133]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="HeaderRow" type="HBoxContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox" unique_id=1397757708]
+layout_mode = 2
+
+[node name="TitleLabel" type="Label" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/HeaderRow" unique_id=1121964145]
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+
+[node name="CloseButton" type="Button" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/HeaderRow" unique_id=934806749]
+custom_minimum_size = Vector2(36, 36)
+layout_mode = 2
+text = "X"
+
+[node name="FilterSlot" type="VBoxContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox" unique_id=1900000001]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="BodyScroll" type="ScrollContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox" unique_id=617609161]
+custom_minimum_size = Vector2(0, 140)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="ChoicesBox" type="VBoxContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/BodyScroll" unique_id=1358589610]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="DialoguePanel" type="PanelContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox" unique_id=586960666]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="DialogueMargin" type="MarginContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel" unique_id=1894347735]
+layout_mode = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 14
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 14
+
+[node name="DialogueBox" type="VBoxContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin" unique_id=2108965031]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="SpeakerLabel" type="Label" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox" unique_id=1295512707]
+layout_mode = 2
+
+[node name="DialogueScroll" type="ScrollContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox" unique_id=1880880574]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="DialogueLabel" type="Label" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox/DialogueScroll" unique_id=1756834581]
+custom_minimum_size = Vector2(10, 10)
+layout_mode = 2
+size_flags_horizontal = 3
+autowrap_mode = 2
+
+[node name="OptionsContainer" type="VBoxContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox" unique_id=42002152]
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FooterRow" type="HBoxContainer" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox" unique_id=1466634933]
+layout_mode = 2
+alignment = 2
+
+[node name="ContinueButton" type="Button" parent="CenterContainer/RewardPanel/MarginContainer/RootVBox/DialoguePanel/DialogueMargin/DialogueBox/FooterRow" unique_id=1920988020]
+custom_minimum_size = Vector2(130, 38)
+layout_mode = 2
+text = "Continue"

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://buwir1aa1ejaw"]
+
+[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_vu32v"]
+
+[resource]
+script = ExtResource("1_vu32v")
+display_name = "Lane Blast"
+description = "Blasts all enemies in the lane"
+target_shape = 1
+cooldown = 6.0
+metadata/_custom_type_script = "uid://bxewmiki06tf0"

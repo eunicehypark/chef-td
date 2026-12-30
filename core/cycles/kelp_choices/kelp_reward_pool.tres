@@ -1,0 +1,8 @@
+[gd_resource type="Resource" script_class="RunChoiceDropTable" load_steps=3 format=3]
+
+[ext_resource type="Script" uid="uid://wdwxmfv2bk81" path="res://rewards/run_choice_drop_table.gd" id="1_table"]
+[ext_resource type="Resource" path="res://core/cycles/kelp_choices/kelp_reward_catalog.tres" id="2_catalog"]
+
+[resource]
+script = ExtResource("1_table")
+catalog = ExtResource("2_catalog")

@@ -1,0 +1,55 @@
+[gd_scene format=3 uid="uid://cv8t372r8lt5y"]
+
+[ext_resource type="Script" uid="uid://tfey1pmhmyap" path="res://combat/units/heroes/hero.gd" id="1_3qpht"]
+[ext_resource type="PackedScene" uid="uid://5g5ctdnbh48n" path="res://ui/health_bar.tscn" id="2_3qr3m"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(44, 48)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_attack"]
+radius = 90.0
+
+[node name="Hero" type="Node2D" unique_id=1955658690 groups=["hero", "heroes"]]
+script = ExtResource("1_3qpht")
+
+[node name="Visuals" type="Node2D" parent="." unique_id=1769214531]
+
+[node name="Body" type="Sprite2D" parent="Visuals" unique_id=1769214532]
+
+[node name="Polygon2D" type="Polygon2D" parent="Visuals/Body" unique_id=1578460210]
+color = Color(0.02461078, 0.38671875, 0.27819854, 1)
+polygon = PackedVector2Array(-18, -22, -12, 2, -4, 24, 14, 4, 22, -6)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="Visuals" unique_id=1769214533]
+
+[node name="HurtboxArea" type="Area2D" parent="." unique_id=2014661184]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxArea" unique_id=1431967002]
+shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="AttackArea" type="Area2D" parent="." unique_id=2014661183]
+collision_layer = 0
+collision_mask = 4
+monitoring = false
+monitorable = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea" unique_id=1431967001]
+shape = SubResource("CircleShape2D_attack")
+
+[node name="Muzzle" type="Marker2D" parent="." unique_id=536424743]
+position = Vector2(30, 0)
+
+[node name="HealthBar" parent="." unique_id=771683866 instance=ExtResource("2_3qr3m")]
+
+[node name="AttackTimer" type="Timer" parent="." unique_id=580048776]
+
+[node name="ReviveLabel" type="Label" parent="." unique_id=1359572348]
+visible = false
+offset_left = -78.0
+offset_top = 28.0
+offset_right = 78.0
+offset_bottom = 51.0
+text = "Reviving in 1 wave..."
+horizontal_alignment = 1

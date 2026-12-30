@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="DishData" format=3 uid="uid://cf7m84fuxipft"]
+
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="1_dish"]
+[ext_resource type="Script" uid="uid://ce4aq53hpvslr" path="res://cooking/dishes/dish_effect.gd" id="1_f5l1r"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+[ext_resource type="Script" uid="uid://c7ylcb1hk6273" path="res://cooking/dishes/pearly_hit_damage_stack_dish_effect.gd" id="3_effect"]
+[ext_resource type="Resource" uid="uid://ofqe0ho313dy" path="res://cooking/ingredients/rare/pearl_shavings.tres" id="5_pearl_second"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="6_ca74a"]
+[ext_resource type="Texture2D" uid="uid://b8ue0kxfvqhnm" path="res://cooking/dishes/pearl_soda.png" id="6_icon"]
+[ext_resource type="Resource" uid="uid://gx41q8tg6mph" path="res://cooking/apparatus/pot.tres" id="7_pot"]
+
+[sub_resource type="Resource" id="DishEffect_PearlyHitDamageStack"]
+script = ExtResource("3_effect")
+
+[resource]
+script = ExtResource("1_dish")
+uid = "pearly_crunchy_shrimp"
+display_name = "Pearly's Pearl Poppers"
+icon = ExtResource("6_icon")
+ingredients = Array[ExtResource("2_ingredient")]([ExtResource("5_pearl_second"), ExtResource("5_pearl_second")])
+unlocked_by_default = true
+feed_target_rule = 2
+effects = Array[ExtResource("1_f5l1r")]([SubResource("DishEffect_PearlyHitDamageStack")])
+notes = "Each Popper adds +1 damage for every unit Pearly has hit and makes each future unit hit add +1 damage. Multiple servings stack for this run."
+required_apparatus = ExtResource("7_pot")
+required_tower_id = &"pearly"
