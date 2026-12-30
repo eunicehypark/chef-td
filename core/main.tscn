@@ -14,8 +14,8 @@
 [ext_resource type="Script" uid="uid://dvwyfg00gb3sl" path="res://core/wave_spawner.gd" id="15_fc6mm"]
 [ext_resource type="Script" uid="uid://c47qefhwumf1l" path="res://core/cooking_controller.gd" id="15_ge7io"]
 [ext_resource type="PackedScene" uid="uid://bjjuj1p2msayn" path="res://combat/scenes/enemy.tscn" id="16_bf7nl"]
-[ext_resource type="PackedScene" path="res://combat/scenes/soul_mite.tscn" id="16_soulmite"]
 [ext_resource type="PackedScene" uid="uid://genericboss" path="res://combat/scenes/boss.tscn" id="16_boss"]
+[ext_resource type="PackedScene" path="res://combat/scenes/soul_mite.tscn" id="16_soulmite"]
 [ext_resource type="PackedScene" uid="uid://buudy0vodtlu6" path="res://cooking/cooking_window.tscn" id="17_6626w"]
 [ext_resource type="PackedScene" uid="uid://cwjntn1oxfacr" path="res://ui/tower_inventory_window.tscn" id="18_h4ms1"]
 [ext_resource type="PackedScene" uid="uid://mwogebjs35di" path="res://rewards/reward_window.tscn" id="19_a5eqr"]
@@ -26,7 +26,7 @@
 [ext_resource type="Script" uid="uid://byt7k2k0gad8x" path="res://rewards/run_choice_director.gd" id="24_t1twr"]
 [ext_resource type="Script" uid="uid://gfimr3sd7hgc" path="res://core/trail_controller.gd" id="25_ux08l"]
 [ext_resource type="Script" uid="uid://dm1buu0mvnj74" path="res://core/setup_controller.gd" id="26_ka5r3"]
-[ext_resource type="Resource" path="res://core/cycles/kelp_cycle.tres" id="27_kelp_cycle"]
+[ext_resource type="Resource" uid="uid://wiri8g844tia" path="res://core/cycles/kelp_cycle.tres" id="27_kelp_cycle"]
 
 [node name="Main" type="Node2D" unique_id=1647377354 node_paths=PackedStringArray("ui_hud", "board", "board_drop_zone", "arena_layout", "dialogue_stage", "combat_controller", "events_controller", "setup_controller", "trail_controller", "cooking_window", "cooking_controller", "tower_inventory_window", "reward_window", "victory_layer", "victory_retry_button")]
 script = ExtResource("1_slld4")
@@ -45,21 +45,10 @@ dish_catalog = ExtResource("4_bc33c")
 apparatus_catalog = ExtResource("3_slld4")
 ingredient_catalog = ExtResource("4_i2u5h")
 fallback_dish = ExtResource("5_s2qte")
-debug_tasteless_stew = ExtResource("5_s2qte")
-dish_catalog_path = null
-apparatus_catalog_path = null
-ingredient_catalog_path = null
 tower_inventory_window = NodePath("TowerInventoryWindow")
 reward_window = NodePath("RewardWindow")
 victory_layer = NodePath("VictoryLayer")
 victory_retry_button = NodePath("VictoryLayer/VictoryPanel/VBoxContainer/VictoryRetryButton")
-hero_id = null
-hud_left_reserve = null
-hud_top_reserve = null
-hud_bottom_reserve = null
-hud_right_reserve = null
-blocked_hero_cols = null
-blocked_hero_rows = null
 
 [node name="Board" parent="." unique_id=908330086 instance=ExtResource("6_t1twr")]
 tower_scene = ExtResource("7_ux08l")
@@ -211,11 +200,6 @@ metadata/_custom_type_script = "uid://dm1buu0mvnj74"
 layer = 19
 
 [node name="UIHud" parent="UILayer" unique_id=1135964775 instance=ExtResource("13_7ua4h")]
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
 
 [node name="TrailController" type="Node" parent="." unique_id=2020505285]
 script = ExtResource("25_ux08l")

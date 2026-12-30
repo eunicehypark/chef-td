@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://bx32ljxkwogpi"]
+
+[ext_resource type="Texture2D" uid="uid://00b5wo475lgj" path="res://cooking/ingredients/common/sea_cucumber_milk.png" id="1_5q4hi"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="1_lxy18"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_5q4hi"]
+
+[sub_resource type="Resource" id="Resource_di2le"]
+script = ExtResource("1_lxy18")
+stat_name = &"max_resource"
+operation = 0
+value = 100.0
+metadata/_custom_type_script = "uid://dadb04nqsjqbx"
+
+[resource]
+script = ExtResource("2_5q4hi")
+id = &"sea_cucumber_milk"
+display_name = "Sea Cucumber Milk"
+icon = ExtResource("1_5q4hi")
+description = "A milk alternative farmed from sea cucumbers. High in protein and sickeningly sweet.
+
+\"It's uh... not what you think.\" -Sea Cucumber Farmer"
+modifiers = Array[ExtResource("1_lxy18")]([SubResource("Resource_di2le")])
+metadata/_custom_type_script = "uid://ebsvintsv5pl"

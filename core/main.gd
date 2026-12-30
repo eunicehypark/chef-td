@@ -24,9 +24,6 @@ extends Node
 
 @export_category("Debug")
 ## Temporary feeding-test aid. Disable before a production build.
-@export var debug_start_with_infinite_tasteless_stew: bool = true
-## Explicit test dish; falls back to [member fallback_dish] when left empty.
-@export var debug_tasteless_stew: DishData
 @export var debug_dev_mode_enabled: bool = true
 
 @export_file("*.tres", "*.res") var dish_catalog_path: String = ""
@@ -56,6 +53,9 @@ var _drop_fly_controller: DropFlyController
 var apparatus_pouch: ApparatusPouch
 var dish_pouch: DishPouch
 var _dev_item_panel: DevItemPanel
+var _start_menu: StartMenu
+var _tutorial_mode: TutorialDirector
+var _tutorial_run_active: bool = false
 
 var _ui: StageBootstrapper.UIBindings
 var _run_profile: RunProfile
@@ -75,13 +75,16 @@ func _ready() -> void:
 	_bind_tooltip()
 	_bind_trail_controller()
 	_connect_viewport_resize()
-	_perform_full_reset()
+	_create_start_screens()
 
 func _process(_delta: float) -> void:
 	if tooltip_controller != null:
 		tooltip_controller.tick()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _start_menu != null and _start_menu.visible:
+		return
+
 	if debug_dev_mode_enabled and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
 		_toggle_dev_item_panel()
 		get_viewport().set_input_as_handled()
@@ -108,7 +111,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 		if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-			if _try_inspect_hovered_unit():
+			if _tutorial_allows_inspection() and _try_inspect_hovered_unit():
 				get_viewport().set_input_as_handled()
 				return
 		get_viewport().set_input_as_handled()
@@ -172,8 +175,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		if _try_cancel_active_skill_cast():
 			get_viewport().set_input_as_handled()
 			return
-		if _try_inspect_hovered_unit():
+		if _tutorial_allows_inspection() and _try_inspect_hovered_unit():
 			get_viewport().set_input_as_handled()
+
+func _tutorial_allows_inspection() -> bool:
+	return not _tutorial_run_active or _tutorial_mode == null or _tutorial_mode.can_inspect_units()
 
 func _is_unit_inspector_visible() -> bool:
 	var hud := get_hud()
@@ -352,8 +358,26 @@ func _bootstrap_ui() -> void:
 			skill_bar = _ui.hud.skill_bar as SkillBar
 		if skill_bar != null and not skill_bar.skill_unlocked.is_connected(_on_skill_unlocked):
 			skill_bar.skill_unlocked.connect(_on_skill_unlocked)
+		if skill_bar != null and not skill_bar.passive_toggled.is_connected(_on_setup_passive_toggled):
+			skill_bar.passive_toggled.connect(_on_setup_passive_toggled)
+		if skill_bar != null and not skill_bar.active_skill_cast.is_connected(_on_tutorial_active_skill_cast):
+			skill_bar.active_skill_cast.connect(_on_tutorial_active_skill_cast)
 		if _ui.hud.has_method("bind_run_state"):
 			_ui.hud.bind_run_state(run_state)
+
+	if cooking_window != null:
+		var recipe_cb := Callable(self, "_on_tutorial_recipe_selected")
+		if cooking_window.has_signal(&"recipe_selected") and not cooking_window.is_connected(&"recipe_selected", recipe_cb):
+			cooking_window.connect(&"recipe_selected", recipe_cb)
+		var cooking_closed_cb := Callable(self, "_on_tutorial_cooking_window_closed")
+		if cooking_window.has_signal(&"closed") and not cooking_window.is_connected(&"closed", cooking_closed_cb):
+			cooking_window.connect(&"closed", cooking_closed_cb)
+		if not cooking_window.feed_target_mode_changed.is_connected(_on_tutorial_feed_mode_changed):
+			cooking_window.feed_target_mode_changed.connect(_on_tutorial_feed_mode_changed)
+	if tower_inventory_window != null and tower_inventory_window.has_signal(&"place_requested"):
+		var tower_cb := Callable(self, "_on_tutorial_tower_selected")
+		if not tower_inventory_window.is_connected(&"place_requested", tower_cb):
+			tower_inventory_window.connect(&"place_requested", tower_cb)
 
 	var target_hud := get_hud()
 	_disable_arrow_focus_on_controls(target_hud)
@@ -378,6 +402,38 @@ func _bootstrap_ui() -> void:
 			)
 
 	call_deferred("_sync_dialogue_stage_to_arena")
+
+func _create_start_screens() -> void:
+	_start_menu = StartMenu.new()
+	_start_menu.name = "StartMenu"
+	add_child(_start_menu)
+	_start_menu.start_run_requested.connect(_on_start_run_requested)
+	_start_menu.tutorial_requested.connect(_on_tutorial_requested)
+
+	_tutorial_mode = TutorialDirector.new()
+	_tutorial_mode.name = "TutorialDirector"
+	add_child(_tutorial_mode)
+
+func _on_start_run_requested() -> void:
+	if _start_menu != null:
+		_start_menu.hide_menu()
+	if _tutorial_mode != null:
+		_tutorial_mode.stop_tutorial()
+	_perform_full_reset()
+
+func _on_tutorial_requested() -> void:
+	if _start_menu != null:
+		_start_menu.hide_menu()
+	if _tutorial_mode != null:
+		_tutorial_mode.start_tutorial(self)
+
+func start_tutorial_run() -> void:
+	_perform_full_reset(true)
+
+func return_to_start_menu() -> void:
+	_tutorial_run_active = false
+	if _start_menu != null:
+		_start_menu.show_menu()
 
 func _bind_board() -> void:
 	if board == null:
@@ -528,10 +584,13 @@ func _set_trail_hold_reveal(hold: bool, locked_step: int = -1, locked_kind: int 
 	if hud != null and hud.trail_map_widget != null and hud.trail_map_widget.has_method("set_hold_reveal"):
 		hud.trail_map_widget.set_hold_reveal(hold, locked_step, locked_kind)
 
-func _perform_full_reset() -> void:
+func _perform_full_reset(tutorial_run: bool = false) -> void:
 	if _resetting:
 		return
 	_resetting = true
+	if not tutorial_run and _tutorial_mode != null and _tutorial_mode.is_running():
+		_tutorial_mode.stop_tutorial()
+	_tutorial_run_active = tutorial_run
 
 	_awaiting_wave_continue = false
 	_pending_trail_kind = -1
@@ -565,30 +624,44 @@ func _perform_full_reset() -> void:
 		combat_controller.reset_run(true)
 
 	var stage := _ui.dialogue_stage if (_ui != null and _ui.dialogue_stage != null) else dialogue_stage
+	if tutorial_run and stage != null:
+		stage.close_stage()
 	RunSessionBinder.bind_session(self, run_state, stage)
 	var starter_vial := apparatus_catalog.get_by_id(&"vial") if apparatus_catalog != null else null
 	if starter_vial != null and run_state.apparatus_pouch != null:
 		run_state.apparatus_pouch.add_charges(starter_vial, 2)
 	if cooking_controller != null:
 		cooking_controller.bind_window(cooking_window)
+		if not cooking_controller.dish_fed.is_connected(_on_dish_fed):
+			cooking_controller.dish_fed.connect(_on_dish_fed)
+		if not cooking_controller.feed_mode_changed.is_connected(_on_controller_feed_mode_changed):
+			cooking_controller.feed_mode_changed.connect(_on_controller_feed_mode_changed)
 		cooking_controller.seed_default_recipes()
 	if trail_controller != null:
-		trail_controller.reset_run()
+		trail_controller.reset_run(3, 1) if tutorial_run else trail_controller.reset_run()
+		if tutorial_run:
+			run_state.active_column_kind = TrailController.ColumnKind.COMBAT
+
+	if tutorial_run and ingredient_catalog != null and ingredient_pouch != null:
+		var kelp := ingredient_catalog.get_by_id(&"jagged_kelp")
+		var jelly := ingredient_catalog.get_by_id(&"iron_jelly")
+		if kelp != null:
+			ingredient_pouch.add_item(kelp, 5)
+		if jelly != null:
+			ingredient_pouch.add_item(jelly, 5)
 
 	_setup_board_and_entities()
-	if cooking_controller != null and debug_start_with_infinite_tasteless_stew:
-		var test_dish := debug_tasteless_stew if debug_tasteless_stew != null else fallback_dish
-		cooking_controller.add_debug_infinite_dish(test_dish)
 	if setup_controller != null:
 		setup_controller.enter_setup_phase()
 	_sync_hud_defaults()
 
-	if events_controller != null:
+	if events_controller != null and not tutorial_run:
 		events_controller.begin_event_phase(0)
 		call_deferred("_sync_dialogue_stage_to_arena")
 	else:
-		push_warning("[MainGame] events_controller is not assigned; entering Prep directly.")
-		_enter_prep_phase(run_state.wave, "Start Wave")
+		if not tutorial_run:
+			push_warning("[MainGame] events_controller is not assigned; entering Prep directly.")
+		_enter_prep_phase(1 if tutorial_run else run_state.wave, "Start Wave")
 
 	_resetting = false
 
@@ -866,9 +939,13 @@ func _enter_prep_phase(_next_wave: int, button_label: String = "Start Wave") -> 
 func _on_cook_pressed() -> void:
 	if _awaiting_wave_continue:
 		return
+	if _tutorial_run_active and _tutorial_mode != null and not _tutorial_mode.allow_control(&"cook"):
+		return
 	_release_button_focus()
 	if setup_controller != null:
 		setup_controller.toggle_cooking_window()
+		if _tutorial_run_active and _tutorial_mode != null and cooking_window != null:
+			_tutorial_mode.on_cooking_window_changed(cooking_window.visible)
 		return
 	if cooking_window == null:
 		push_warning("[MainGame] cooking_window is not assigned.")
@@ -878,16 +955,24 @@ func _on_cook_pressed() -> void:
 	else:
 		_set_overlay_visible(cooking_window, true)
 		cooking_window.open_window()
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_cooking_window_changed(cooking_window.visible)
 
 func _on_tower_pressed() -> void:
 	if _awaiting_wave_continue:
 		return
+	if _tutorial_run_active and _tutorial_mode != null and not _tutorial_mode.allow_control(&"tower"):
+		return
 	_release_button_focus()
 	if setup_controller != null:
 		setup_controller.toggle_tower_window()
+		if _tutorial_run_active and _tutorial_mode != null and tower_inventory_window != null:
+			_tutorial_mode.on_tower_window_changed(tower_inventory_window.visible)
 		return
 	if tower_inventory_window != null:
 		_set_overlay_visible(tower_inventory_window, not tower_inventory_window.visible)
+		if _tutorial_run_active and _tutorial_mode != null:
+			_tutorial_mode.on_tower_window_changed(tower_inventory_window.visible)
 		return
 	if board == null or board.tower_inventory.is_empty():
 		return
@@ -901,6 +986,8 @@ func _on_reset_pressed() -> void:
 	_perform_full_reset()
 
 func _on_start_wave_pressed() -> void:
+	if _tutorial_run_active and _tutorial_mode != null and not _tutorial_mode.allow_wave_button(_awaiting_wave_continue):
+		return
 	_release_button_focus()
 	if board != null and board.game_over:
 		return
@@ -926,6 +1013,8 @@ func _on_start_wave_pressed() -> void:
 				prep_label = str(trail_controller.call("prepare_wave_spawner", spawner, _pending_trail_kind))
 		_pending_button_label = prep_label
 		_enter_prep_phase(prep_wave, prep_label)
+		if _tutorial_run_active and _tutorial_mode != null:
+			_tutorial_mode.on_continue_clicked()
 		return
 
 	if _pending_trail_kind != -1:
@@ -992,6 +1081,8 @@ func _on_skill_unlocked(skill: SkillData, skill_key: StringName) -> void:
 	run_state.unlocked_skill_ids[skill_key] = true
 	if cooking_controller != null:
 		cooking_controller.unlock_upgrade_recipes_for_skill(skill_key)
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_skill_unlocked(skill_key)
 	_sync_hud_status("Unlocked %s" % skill.display_name, true, _pending_button_label, _get_trail_display_step())
 
 func on_unit_right_clicked(unit_data: Dictionary) -> void:
@@ -1071,18 +1162,29 @@ func _on_combat_wave_cleared(completed_wave: int) -> void:
 	var completed_kind := TrailController.ColumnKind.BOSS_AMBUSH if was_boss else TrailController.ColumnKind.COMBAT
 
 	var next_kind: int = TrailController.ColumnKind.COMBAT
-	if trail_controller != null:
+	if _tutorial_run_active:
+		# Tutorial waves are a scripted sequence. Keep the trail display in sync without
+		# rolling a random event/reward beat that could interrupt the next lesson.
+		if run_state != null and not was_boss:
+			run_state.trail_step += 1
+			run_state.actions_remaining = maxi(0, run_state.actions_remaining - 1)
+			run_state.active_column_kind = TrailController.ColumnKind.COMBAT
+		if trail_controller != null:
+			trail_controller.trail_updated.emit(trail_controller.get_state_summary())
+	elif trail_controller != null:
 		next_kind = trail_controller.advance_after_beat(was_boss)
 
 	var held_step := maxi(1, run_state.trail_step) if run_state != null else completed_wave
 
-	_pending_trail_kind = next_kind
+	_pending_trail_kind = -1 if _tutorial_run_active else next_kind
 	_pending_wave_hint = held_step
-	_pending_button_label = _label_for_trail_kind(next_kind)
+	_pending_button_label = "Start Wave" if _tutorial_run_active else _label_for_trail_kind(next_kind)
 	_awaiting_wave_continue = true
 	_set_trail_hold_reveal(true, held_step, completed_kind)
 	_sync_hud_status(run_state.phase, true, "Continue", held_step)
 	_set_post_wave_buttons_locked(true)
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_wave_cleared(was_boss)
 
 func _on_final_boss_defeated(completed_wave: int) -> void:
 	_awaiting_wave_continue = false
@@ -1193,6 +1295,28 @@ func _on_setup_passive_toggled(_slot: int, skill: SkillData, enabled: bool) -> v
 	var hero := _get_hero_target()
 	if hero != null and hero.has_method("on_passive_toggled"):
 		hero.call("on_passive_toggled", skill, enabled)
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_passive_toggled(skill, enabled)
+
+func _on_tutorial_active_skill_cast(slot: int, skill: SkillData, target_cell: Vector2i) -> void:
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_active_skill_cast(slot, skill, target_cell)
+
+func _on_tutorial_recipe_selected(dish: DishData) -> void:
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_recipe_selected(dish)
+
+func _on_tutorial_cooking_window_closed() -> void:
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_cooking_window_changed(false)
+
+func _on_tutorial_feed_mode_changed(active: bool, dish: DishData) -> void:
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_feed_mode_changed(active, dish)
+
+func _on_tutorial_tower_selected(tower: TowerData) -> void:
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_tower_selected(tower)
 
 func _get_hero_target() -> Node:
 	for grp in [&"hero", &"heroes"]:
@@ -1258,6 +1382,8 @@ func _on_dish_fed(dish: DishData, target: Node) -> void:
 		skill_bar.unlock_skill_by_id(dish.upgrade_skill_id)
 		if target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)) and cooking_controller != null:
 			cooking_controller.unlock_recipe(dish, false, target)
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_dish_fed(dish, target)
 	var state := _resolve_prep_button_state()
 	_sync_hud_status(run_state.phase, bool(state["enabled"]), String(state["label"]), _get_trail_display_step())
 
@@ -1266,8 +1392,9 @@ func _on_board_hero_moved(_player_id: int, cell: Vector2i, _world_pos: Vector2) 
 	if hero != null and is_instance_valid(hero):
 		hero.set_meta(&"lane_row", cell.y)
 
-func _on_board_tower_adjusted(_player_id: int, _row: int, _action: StringName) -> void:
-	pass
+func _on_board_tower_adjusted(_player_id: int, _row: int, action: StringName) -> void:
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_tower_placed(action)
 
 func _on_board_tower_inventory_changed(_inventory: Array[TowerData]) -> void:
 	if cooking_window != null and cooking_window.visible:

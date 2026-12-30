@@ -83,6 +83,31 @@ func configure_skill_upgrades(controller: CookingController) -> void:
 	_upgrade_cooking_controller = controller
 	refresh_labels()
 
+func get_skill_action_button(skill_key: StringName, action: StringName = &"skill") -> Button:
+	for i in active_skills.size():
+		var skill := active_skills[i]
+		if skill == null or _skill_key(skill) != skill_key or i >= _active_buttons.size():
+			continue
+		match action:
+			&"unlock":
+				return _active_unlock_buttons[i] if i < _active_unlock_buttons.size() else null
+			&"upgrade":
+				return _active_upgrade_buttons[i] if i < _active_upgrade_buttons.size() else null
+			_:
+				return _active_buttons[i]
+	for i in passive_skills.size():
+		var skill := passive_skills[i]
+		if skill == null or _skill_key(skill) != skill_key or i >= _passive_buttons.size():
+			continue
+		match action:
+			&"unlock":
+				return _passive_unlock_buttons[i] if i < _passive_unlock_buttons.size() else null
+			&"upgrade":
+				return _passive_upgrade_buttons[i] if i < _passive_upgrade_buttons.size() else null
+			_:
+				return _passive_buttons[i]
+	return null
+
 func _is_skill_unlocked(skill: SkillData) -> bool:
 	var key := _skill_key(skill)
 	return key != &"" and bool(_unlocked_skill_ids.get(key, false))

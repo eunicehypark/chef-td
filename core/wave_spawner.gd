@@ -50,6 +50,28 @@ var active_wave_multiplier: float = 1.0
 var active_hp_scale: float = 1.0
 var _soul_mite_group_spawns: bool = false
 var _mite_ring_rotation: int = 0
+var _tutorial_next_batches: Array[Dictionary] = []
+var _tutorial_active_batches: Array[Dictionary] = []
+var _tutorial_hold_wave_clear: bool = false
+
+func configure_tutorial_batches(batches: Array[Dictionary]) -> void:
+	_tutorial_next_batches = batches.duplicate(true)
+
+func spawn_next_tutorial_batch() -> bool:
+	if not _is_combat or _tutorial_active_batches.is_empty():
+		return false
+	_spawn_tutorial_batch_from_queue()
+	return true
+
+func has_live_tutorial_batch(batch_id: int) -> bool:
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		if not is_instance_valid(node) or node.is_queued_for_deletion():
+			continue
+		if int(node.get_meta(&"tutorial_batch_id", -1)) != batch_id:
+			continue
+		if not ("is_downed" in node and bool(node.get("is_downed"))) and float(node.get("hp")) > 0.0:
+			return true
+	return false
 
 func _ready() -> void:
 	if timer != null and not timer.timeout.is_connected(_on_timer_timeout):
@@ -108,20 +130,32 @@ func start_wave() -> int:
 		WaveType.FINAL_BOSS:
 			base_count = maxi(3, int(round(float(base_count) * 1.1)))
 
-	var opening_swarm := active_cycle.opening_swarm_scene if active_cycle != null and active_cycle.opening_swarm_scene != null else soul_mite_scene
-	_soul_mite_group_spawns = wave == 1 and opening_swarm != null and opening_swarm.can_instantiate()
-	_mite_ring_rotation = 0
-	if _soul_mite_group_spawns:
-		# A spawn count means "pack count" for the opening Soul Mite wave.
-		remaining_to_spawn = maxi(1, soul_mite_groups_on_first_wave)
+	var has_tutorial_batches := not _tutorial_next_batches.is_empty()
+	_tutorial_active_batches = _tutorial_next_batches.duplicate(true)
+	_tutorial_next_batches.clear()
+	_tutorial_hold_wave_clear = false
+	if has_tutorial_batches:
+		_soul_mite_group_spawns = false
+		remaining_to_spawn = 0
+		_tutorial_hold_wave_clear = _tutorial_active_batches.size() > 1
 	else:
-		remaining_to_spawn = maxi(1, int(round(float(base_count) * active_wave_multiplier)))
+		var opening_swarm := active_cycle.opening_swarm_scene if active_cycle != null and active_cycle.opening_swarm_scene != null else soul_mite_scene
+		_soul_mite_group_spawns = wave == 1 and opening_swarm != null and opening_swarm.can_instantiate()
+		_mite_ring_rotation = 0
+		if _soul_mite_group_spawns:
+			# A spawn count means "pack count" for the opening Soul Mite wave.
+			remaining_to_spawn = maxi(1, soul_mite_groups_on_first_wave)
+		else:
+			remaining_to_spawn = maxi(1, int(round(float(base_count) * active_wave_multiplier)))
 
 	_clear_objective()
 	if _wave_uses_objective(current_wave_type):
 		_spawn_objective(current_wave_type)
 
-	_spawn_one()
+	if has_tutorial_batches:
+		_spawn_tutorial_batch_from_queue()
+	else:
+		_spawn_one()
 	_sync_objective_shield()
 
 	if timer != null and remaining_to_spawn > 0:
@@ -140,6 +174,8 @@ func stop_wave(clear_counts: bool = true) -> void:
 		remaining_to_spawn = 0
 		active_enemies = 0
 		_soul_mite_group_spawns = false
+		_tutorial_active_batches.clear()
+		_tutorial_hold_wave_clear = false
 		_clear_objective()
 
 func _wave_uses_objective(wave_type: WaveType) -> bool:
@@ -298,7 +334,13 @@ func _get_mite_ring_lanes(pack_size: int) -> Array[int]:
 		lanes.append(posmod(base_lane + _mite_ring_rotation, maxi(1, board.rows)))
 	return lanes
 
-func _spawn_enemy(scene_to_use: PackedScene, lane: int, horizontal_offset: float = 0.0) -> void:
+func _spawn_enemy(
+	scene_to_use: PackedScene,
+	lane: int,
+	horizontal_offset: float = 0.0,
+	tutorial_hp_override: int = 0,
+	tutorial_batch_id: int = -1
+) -> void:
 	var last_col: int = board.get_enemy_spawn_col() if board.has_method("get_enemy_spawn_col") else maxi(0, board.cols - 1)
 	var lane_center: Vector2 = board.cell_to_world_center(Vector2i(last_col, lane))
 
@@ -350,6 +392,10 @@ func _spawn_enemy(scene_to_use: PackedScene, lane: int, horizontal_offset: float
 
 	if active_hp_scale > 1.0:
 		_apply_wave_hp_scale(enemy, active_hp_scale)
+	if tutorial_batch_id >= 0:
+		enemy.set_meta(&"tutorial_batch_id", tutorial_batch_id)
+	if tutorial_hp_override > 0:
+		_set_tutorial_enemy_hp(enemy, tutorial_hp_override)
 
 	enemy_spawned.emit(enemy)
 
@@ -407,6 +453,8 @@ func _on_objective_died(_unit: Unit) -> void:
 		_finish_wave()
 
 func _can_clear_wave() -> bool:
+	if _tutorial_hold_wave_clear:
+		return false
 	if remaining_to_spawn > 0 or _has_live_adds():
 		return false
 	if _wave_uses_objective(current_wave_type) and is_instance_valid(active_objective) and not active_objective.is_downed and active_objective.hp > 0.0:
@@ -422,3 +470,35 @@ func _finish_wave() -> void:
 	if completed_type == WaveType.FINAL_BOSS:
 		final_boss_defeated.emit(completed_wave)
 	wave_cleared.emit(completed_wave)
+
+func _spawn_tutorial_batch_from_queue() -> void:
+	if _tutorial_active_batches.is_empty() or board == null or board.rows <= 0:
+		_tutorial_hold_wave_clear = false
+		return
+	var batch: Dictionary = _tutorial_active_batches.pop_front()
+	var raw_rows: Variant = batch.get("rows", [2])
+	var rows: Array = raw_rows if raw_rows is Array else [2]
+	var hp_override := int(batch.get("hp", 0))
+	var batch_id := int(batch.get("id", wave * 10 + _tutorial_active_batches.size()))
+	var same_row_offsets: Dictionary = {}
+	var scene_to_use := active_cycle.normal_enemy_scene if active_cycle != null and active_cycle.normal_enemy_scene != null else enemy_scene
+	for raw_lane in rows:
+		var lane := clampi(int(raw_lane), 0, board.rows - 1)
+		var same_row_index := int(same_row_offsets.get(lane, 0))
+		same_row_offsets[lane] = same_row_index + 1
+		var offset := -float(same_row_index) * board.cell_size.x * 0.72
+		_spawn_enemy(scene_to_use, lane, offset, hp_override, batch_id)
+	_tutorial_hold_wave_clear = not _tutorial_active_batches.is_empty()
+
+func _set_tutorial_enemy_hp(enemy: Enemy, hp_value: int) -> void:
+	if enemy == null or hp_value <= 0 or enemy.stats == null:
+		return
+	enemy.stats = enemy.stats.duplicate() as UnitStats
+	if enemy.stats == null:
+		return
+	enemy.stats.max_hp = hp_value
+	if enemy.is_node_ready():
+		enemy.hp = float(hp_value)
+		enemy.hp_changed.emit(enemy.hp, float(hp_value))
+		if enemy.health_bar != null:
+			enemy.health_bar.setup(hp_value, hp_value)

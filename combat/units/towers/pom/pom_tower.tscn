@@ -3,7 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://me60hnrxlci" path="res://combat/units/towers/tower.tscn" id="1_cj02g"]
 [ext_resource type="Script" uid="uid://dsxktn183e5kn" path="res://combat/units/towers/pom/pom_tower.gd" id="2_1dvq2"]
 [ext_resource type="PackedScene" uid="uid://bcr32h4rs2wmy" path="res://combat/units/towers/pom/mysid_shrimp/mysid_shrimp.tscn" id="3_blk1m"]
-[ext_resource type="Texture2D" uid="uid://blakgeeeva357" path="res://combat/units/towers/pom/pom-ph.png" id="4_hhsc4"]
+[ext_resource type="Texture2D" uid="uid://bbqh4eg2v2bcg" path="res://combat/units/towers/pom/pom-ph-2.png" id="4_hhsc4"]
 
 [node name="Tower" unique_id=737611061 instance=ExtResource("1_cj02g")]
 script = ExtResource("2_1dvq2")
@@ -19,6 +19,7 @@ unit_name = "Pom"
 [node name="Sprite2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="0" unique_id=1760484994]
 scale = Vector2(0.2, 0.2)
 texture = ExtResource("4_hhsc4")
+flip_h = true
 
 [node name="Polygon2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="1" unique_id=26351843]
 visible = false

@@ -8,6 +8,7 @@ signal closed
 signal feed_target_mode_changed(active: bool, dish: DishData)
 ## Emitted when the player picks an apparatus from the dropdown.
 signal apparatus_selected(apparatus_id: StringName)
+signal recipe_selected(dish: DishData)
 
 ## Filter tabs for ingredient rarity.
 enum IngredientTab { ALL, COMMON, RARE, LEGENDARY }
@@ -855,6 +856,7 @@ func _refresh_recipes() -> void:
 		var is_selected := (dish == _selected_recipe) or is_selected_prepared
 
 		var btn := Button.new()
+		btn.set_meta(&"dish_uid", dish.uid)
 		btn.toggle_mode = true
 		btn.button_pressed = is_selected
 		btn.custom_minimum_size = Vector2(0, 94)
@@ -973,6 +975,7 @@ func _refresh_recipes() -> void:
 			btn.add_child(cooked_lbl)
 
 		btn.pressed.connect(func():
+			recipe_selected.emit(dish)
 			_selected_recipe = dish
 			if _controller != null and _controller.prepared_dishes.has(dish):
 				_selected_prepared_dish = dish
@@ -980,6 +983,7 @@ func _refresh_recipes() -> void:
 				_selected_prepared_dish = null
 			if unlocked:
 				_populate_pot_from_recipe(dish)
+				_select_apparatus_for_recipe(dish)
 			refresh()
 		)
 		btn.mouse_entered.connect(func():
@@ -987,6 +991,26 @@ func _refresh_recipes() -> void:
 		)
 		btn.mouse_exited.connect(_hide_tooltip)
 		recipes_list.add_child(btn)
+
+func get_recipe_button_by_uid(dish_uid: String) -> Button:
+	if recipes_list == null:
+		return null
+	for child in recipes_list.get_children():
+		if child is Button and str((child as Button).get_meta(&"dish_uid", "")) == dish_uid:
+			return child as Button
+	return null
+
+func _select_apparatus_for_recipe(dish: DishData) -> void:
+	if dish == null or dish.required_apparatus == null or apparatus_option == null:
+		return
+	var wanted_id := dish.required_apparatus.apparatus_key()
+	for index in apparatus_option.item_count:
+		var meta: Variant = apparatus_option.get_item_metadata(index)
+		var item_id := meta as StringName if meta is StringName else StringName(str(meta))
+		if item_id == wanted_id:
+			apparatus_option.select(index)
+			_on_apparatus_option_selected(index)
+			return
 
 func _can_cook_current_selection() -> bool:
 	if _controller == null:

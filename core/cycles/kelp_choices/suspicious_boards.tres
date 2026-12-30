@@ -11,21 +11,23 @@
 
 [sub_resource type="Resource" id="Outcome_claim"]
 script = ExtResource("3_outcome")
+resource_cost_ratio = 0.5
 ingredient_drop_table = ExtResource("4_ingredients")
 ingredient_table_rolls = 4
 
 [sub_resource type="Resource" id="Option_claim"]
 script = ExtResource("1_option")
-label = "Claim the washed-up stores"
-reply_lines = PackedStringArray("The waterproof crates still hold usable ingredients.")
+label = "Put your whole body into it."
+reply_speaker = "Hero"
+reply_lines = PackedStringArray("(You throw your entire body onto the boards.)", "(The boards give away under a combination of your weight and your power.)", "(You slowly float down into the hole, landing in a pile of ingredients.)", "Worth it!")
 outcome = SubResource("Outcome_claim")
 
 [resource]
 script = ExtResource("2_choice")
-id = &"kelp_brine_pantry"
+id = &"suspicious_boards"
 once_per_run = true
 dialogue_options = Array[ExtResource("1_option")]([SubResource("Option_claim")])
-title = "Brine Pantry"
-subtitle = "A storm has delivered a cache to the shore."
+title = "Suspicious Boards"
+subtitle = "You come across a bunch of boards nailed to the ground."
 speaker = "Hero"
-dialogue_lines = PackedStringArray("Half-buried crates bob against the kelp roots, caught there by the tide.")
+dialogue_lines = PackedStringArray("Why would anyone nail a bunch of boards to the ground, if not to hide a stash?", "(You try to break open the boards, but fail spectacularly.)", "Ugh, it\'s going to take a bit of effort...")
