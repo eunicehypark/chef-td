@@ -487,6 +487,7 @@ func _refresh_pouch() -> void:
 			tip += "\nLMB: +1 in pot | RMB: -1 from pot"
 			_show_tooltip(tip, btn.global_position)
 		)
+		TooltipHoverFeedback.attach(btn, CookingController.format_ingredient_tooltip(item, count))
 		btn.mouse_exited.connect(_hide_tooltip)
 		pouch_row.add_child(btn)
 
@@ -643,6 +644,7 @@ func _refresh_apparatus() -> void:
 				var tip := CookingController.format_apparatus_tooltip(def, charges)
 				_show_tooltip(tip, slot.global_position)
 			)
+			TooltipHoverFeedback.attach(slot, CookingController.format_apparatus_tooltip(def, charges))
 			slot.mouse_exited.connect(_hide_tooltip)
 			apparatus_row.add_child(slot)
 
@@ -697,6 +699,7 @@ func _refresh_pot_slots() -> void:
 				slot.text = "Empty"
 
 		pot_slots_box.add_child(slot)
+		TooltipHoverFeedback.attach(slot)
 
 	_refresh_pot_preview()
 
@@ -1038,6 +1041,7 @@ func _refresh_recipes() -> void:
 		btn.mouse_entered.connect(func():
 			_show_tooltip(_format_dish_tooltip(dish), btn.global_position)
 		)
+		TooltipHoverFeedback.attach(btn, _format_dish_tooltip(dish))
 		btn.mouse_exited.connect(_hide_tooltip)
 		recipes_list.add_child(btn)
 

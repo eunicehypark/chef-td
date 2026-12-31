@@ -62,6 +62,9 @@ var _proceed_locked_by_caller: bool = false
 
 ## Syncs formatter settings, caches scene nodes, and connects action buttons.
 func _ready() -> void:
+	# The scene is present from startup, but dialogue should only appear after
+	# open_sequence() resolves its first line (or another explicit open call).
+	visible = false
 	formatter.use_bbcode = use_bbcode
 	_cache_nodes()
 	if _continue_button != null and not _continue_button.pressed.is_connected(_on_continue_pressed):

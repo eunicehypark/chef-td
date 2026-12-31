@@ -1,19 +1,19 @@
-[gd_resource type="Resource" script_class="DishData" format=3]
+[gd_resource type="Resource" script_class="DishData" format=3 uid="uid://dq031bno8x8dl"]
 
-[ext_resource type="Texture2D" path="res://cooking/ingredients/common/crab_claw_placeholder.svg" id="1_icon"]
-[ext_resource type="Script" path="res://cooking/dishes/dish_data.gd" id="2_dish"]
-[ext_resource type="Script" path="res://cooking/ingredients/ingredient_data.gd" id="3_ingredient"]
-[ext_resource type="Resource" path="res://cooking/ingredients/common/pure_water.tres" id="4_water"]
+[ext_resource type="Texture2D" uid="uid://lqdww16ri33t" path="res://cooking/ingredients/common/crab_claw_placeholder.svg" id="1_icon"]
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="2_dish"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="3_ingredient"]
+[ext_resource type="Resource" uid="uid://bj4ru7yyi3vl1" path="res://cooking/ingredients/common/pure_water.tres" id="4_water"]
 [ext_resource type="Resource" path="res://cooking/ingredients/common/crab_claw.tres" id="5_crab_claw"]
 [ext_resource type="Resource" path="res://cooking/ingredients/common/pouch_of_salt.tres" id="6_salt"]
-[ext_resource type="Script" path="res://cooking/dishes/dish_effect.gd" id="7_effect"]
-[ext_resource type="Script" path="res://cooking/dishes/grant_special_effect_dish_effect.gd" id="8_grant_effect"]
-[ext_resource type="Resource" path="res://cooking/apparatus/pot.tres" id="9_pot"]
+[ext_resource type="Script" uid="uid://ce4aq53hpvslr" path="res://cooking/dishes/dish_effect.gd" id="7_effect"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="8_ap520"]
+[ext_resource type="Script" uid="uid://c0m73g0dexdr5" path="res://cooking/dishes/grant_special_effect_dish_effect.gd" id="8_grant_effect"]
+[ext_resource type="Resource" uid="uid://gx41q8tg6mph" path="res://cooking/apparatus/pot.tres" id="9_pot"]
 
 [sub_resource type="Resource" id="DishEffect_WaterHammerEcho"]
 script = ExtResource("8_grant_effect")
 special_effect_id = &"water_hammer_echo"
-stacks = 1
 description = "Each serving adds a delayed Water Hammer strike, shifting one board column farther right until it reaches the boss-side edge, then stepping back and repeating."
 
 [resource]

@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://clgaqomh5jyt2"]
 
+[ext_resource type="Script" uid="uid://bm6idxn2avb8i" path="res://combat/units/ability_data.gd" id="1_2etjh"]
 [ext_resource type="Texture2D" uid="uid://b60frdq0s3kdv" path="res://combat/units/towers/mixie/mixie-ph-sprite.png" id="1_irlxu"]
 [ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="1_xvyhe"]
 [ext_resource type="PackedScene" uid="uid://c5hcownwnmdx3" path="res://combat/units/towers/mixie/mixie.tscn" id="2_scene"]

@@ -13,7 +13,7 @@ enum DamageType {
 ## Maximum health points for the unit.
 @export var max_hp: int = 100
 ## Health points restored per second outside of combat/freeze restrictions.
-@export var hp_regen: float = 0.0
+@export var hp_regen: float = 5.0
 
 @export_group("Resource")
 ## Display label for the unit's secondary resource (e.g., "Mana", "Water", "Heat").
@@ -26,13 +26,6 @@ enum DamageType {
 @export var resource_regen: float = 5.0
 ## When true, secondary resource regeneration only ticks during active combat.
 @export var resource_regen_combat_only: bool = true
-## Optional ratio (0..1) above which bonus resource-linked HP regen can trigger.
-## should be removed and implemented in Talax specifically (check if used anywhere else)
-@export var high_resource_threshold: float = 0.50
-## Fraction of [member max_resource] granted as bonus HP regen above [member high_resource_threshold].
-## should be removed and implemented in Talax specifically (check if used anywhere else)
-@export var high_resource_hp_regen_ratio: float = 0.0
-
 @export_group("Offense")
 ## Base physical attack damage dealt by standard attacks.
 @export var attack_damage: int = 10

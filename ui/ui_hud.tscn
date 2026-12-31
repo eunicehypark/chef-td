@@ -340,48 +340,48 @@ custom_maximum_size = Vector2(150, -1)
 layout_mode = 2
 
 [node name="BottomSkillsBar" type="HBoxContainer" parent="RootMargin/OuterVBox" unique_id=1807132643]
-custom_minimum_size = Vector2(0, 52)
+custom_minimum_size = Vector2(0, 96)
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 script = ExtResource("2_nwbqw")
 
 [node name="SkillQ" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2011288543]
-custom_minimum_size = Vector2(68, 48)
+custom_minimum_size = Vector2(102, 90)
 layout_mode = 2
 text = "[1]"
 
 [node name="SkillW" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2135356037]
-custom_minimum_size = Vector2(68, 48)
+custom_minimum_size = Vector2(102, 90)
 layout_mode = 2
 text = "[2]"
 
 [node name="SkillE" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=578417851]
-custom_minimum_size = Vector2(68, 48)
+custom_minimum_size = Vector2(102, 90)
 layout_mode = 2
 text = "[3]"
 
 [node name="SkillR" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2015583320]
-custom_minimum_size = Vector2(68, 48)
+custom_minimum_size = Vector2(102, 90)
 layout_mode = 2
 text = "[4]"
 
 [node name="Skill1" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=1878571475]
-custom_minimum_size = Vector2(68, 48)
+custom_minimum_size = Vector2(102, 90)
 layout_mode = 2
 text = "[5]"
 
 [node name="Skill2" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2133280635]
-custom_minimum_size = Vector2(68, 48)
+custom_minimum_size = Vector2(102, 90)
 layout_mode = 2
 text = "[6]"
 
 [node name="Skill3" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=1414227011]
-custom_minimum_size = Vector2(68, 48)
+custom_minimum_size = Vector2(102, 90)
 layout_mode = 2
 text = "[7]"
 
 [node name="Skill4" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=391274323]
-custom_minimum_size = Vector2(68, 48)
+custom_minimum_size = Vector2(102, 90)
 layout_mode = 2
 text = "[8]"

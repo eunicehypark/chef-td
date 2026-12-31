@@ -9,7 +9,6 @@ skill_id = &"water_hammer"
 behavior_id = &"water_hammer"
 description = "Aim at a cell to Talax's right to consume all stored water and slam a 3x3 area, stunning enemies for 1s and dealing damage based on water consumed."
 cast_animation = &"cast_hammer"
-requires_target_cell = true
 hover_shape = 1
 aoe_radius_cells = 1
 cooldown = 10.0

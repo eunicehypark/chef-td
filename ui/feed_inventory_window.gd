@@ -83,6 +83,7 @@ func _build_food_button(dish: DishData, count: int) -> Button:
 		and (_controller == null or not _controller.can_apply_prepared_dish_to_run(dish))
 	)
 	button.tooltip_text = _food_tooltip(dish)
+	TooltipHoverFeedback.attach(button)
 
 	var row := VBoxContainer.new()
 	row.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

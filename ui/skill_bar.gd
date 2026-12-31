@@ -24,6 +24,7 @@ signal skill_inspect_requested(skill: SkillData, is_passive: bool)
 const ACTIVE_KEYS := [KEY_Q, KEY_W, KEY_E, KEY_R]
 const PASSIVE_KEYS := [KEY_1, KEY_2, KEY_3, KEY_4]
 const ACTIVE_LABELS := ["Q", "W", "E", "R"]
+const WATER_HAMMER_ICON: Texture2D = preload("res://combat/units/heroes/talax/skills/active/water_hammer_icon-ph.png")
 
 ## Board reference used for phase checks, cell picking, and skill previews.
 var board: Board
@@ -292,7 +293,7 @@ func _build_buttons_fallback() -> void:
 
 	for i in 4:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(72, 64)
+		btn.custom_minimum_size = Vector2(102, 90)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_on_active_button_pressed.bind(i))
 		_wire_skill_inspect(btn, false, i)
@@ -304,7 +305,7 @@ func _build_buttons_fallback() -> void:
 
 	for i in 4:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(72, 64)
+		btn.custom_minimum_size = Vector2(102, 90)
 		btn.toggle_mode = true
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_on_passive_button_pressed.bind(i))
@@ -353,15 +354,17 @@ func _get_or_create_upgrade_button(skill_button: Button, is_passive: bool, slot:
 	return upgrade_button
 
 func _style_skill_action_button(button: Button) -> void:
-	button.custom_minimum_size = Vector2(52.0, 26.0)
+	button.custom_minimum_size = Vector2(78.0, 39.0)
 	button.focus_mode = Control.FOCUS_NONE
 	button.z_index = 10
-	button.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	button.anchor_left = 0.28
-	button.offset_left = 0.0
-	button.offset_top = -24.0
-	button.offset_right = -2.0
-	button.offset_bottom = 2.0
+	button.anchor_left = 0.5
+	button.anchor_right = 0.5
+	button.anchor_top = 0.0
+	button.anchor_bottom = 0.0
+	button.offset_left = -39.0
+	button.offset_top = -36.0
+	button.offset_right = 39.0
+	button.offset_bottom = 3.0
 
 func _on_skill_action_button_pressed(is_passive: bool, slot: int, is_upgrade: bool) -> void:
 	if board == null or board.phase != Board.Phase.SETUP:
@@ -417,6 +420,7 @@ func _update_unlock_button(buttons: Array[Button], slot: int, skill: SkillData) 
 	unlock_button.text = ""
 	_set_action_button_ingredient_icon(unlock_button, _unlock_ingredient)
 	unlock_button.tooltip_text = "Consume 1 Pure Water to unlock %s." % skill.display_name if skill != null else ""
+	TooltipHoverFeedback.attach(unlock_button)
 	if can_unlock:
 		var pulse := 0.72 + 0.28 * (sin(Time.get_ticks_msec() * 0.008) + 1.0) * 0.5
 		unlock_button.modulate = Color(1.0, 0.88, 0.28, pulse)
@@ -441,6 +445,7 @@ func _update_upgrade_button(buttons: Array[Button], slot: int, skill: SkillData)
 	upgrade_button.text = ""
 	_set_action_button_dish_icon(upgrade_button, dish)
 	upgrade_button.tooltip_text = _format_upgrade_button_tooltip(dish) if dish != null else ""
+	TooltipHoverFeedback.attach(upgrade_button)
 	if can_upgrade:
 		var pulse := 0.72 + 0.28 * (sin(Time.get_ticks_msec() * 0.008) + 1.0) * 0.5
 		upgrade_button.modulate = Color(1.0, 0.88, 0.28, pulse)
@@ -833,8 +838,11 @@ func _format_skill_tooltip(skill: SkillData) -> String:
 	var lines := PackedStringArray([title, kind_text, description_text])
 	if skill.kind == SkillData.Kind.ACTIVE:
 		lines.append("Cooldown: %.1fs" % skill.cooldown)
-		if skill.resource_cost > 0.0 or skill.consumes_all_resource:
-			lines.append("Cost: all current resource" if skill.consumes_all_resource else "Cost: %.0f resource" % skill.resource_cost)
+		var resource_cost := _get_skill_resource_cost(skill)
+		if resource_cost > 0.0:
+			lines.append("Cost: %.0f %s" % [resource_cost, _get_resource_name()])
+		elif skill.consumes_all_resource:
+			lines.append("Cost: all current %s" % _get_resource_name().to_lower())
 		if skill.damage > 0:
 			var type_text := "Magic" if skill.damage_type == UnitStats.DamageType.MAGIC else ("True" if skill.damage_type == UnitStats.DamageType.TRUE else "Physical")
 			lines.append("Damage: %d %s" % [skill.damage, type_text])
@@ -869,31 +877,44 @@ func _can_afford_active_skill(skill: SkillData) -> bool:
 	if _bound_hero == null or not is_instance_valid(_bound_hero):
 		return true
 	var current_resource := 0.0
-	var max_resource := 0.0
 	if "unit_resource" in _bound_hero:
 		current_resource = float(_bound_hero.get("unit_resource"))
 	elif "resource" in _bound_hero:
 		current_resource = float(_bound_hero.get("resource"))
-	if _bound_hero.stats != null:
-		max_resource = float(_bound_hero.stats.max_resource)
-	var cost := skill.resolve_resource_cost(current_resource, max_resource)
+	var cost := _get_skill_resource_cost(skill)
 	return cost <= current_resource
+
+func _get_skill_resource_cost(skill: SkillData) -> float:
+	if skill == null:
+		return 0.0
+	if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("get_skill_resource_cost"):
+		return float(_bound_hero.call("get_skill_resource_cost", skill))
+	var current_resource := float(_bound_hero.get("unit_resource")) if _bound_hero != null and is_instance_valid(_bound_hero) and "unit_resource" in _bound_hero else 0.0
+	var max_resource := float(_bound_hero.stats.max_resource) if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.stats != null else 0.0
+	return skill.resolve_resource_cost(current_resource, max_resource)
+
+func get_skill_cost_display(skill: SkillData) -> String:
+	return "%.0f %s" % [_get_skill_resource_cost(skill), _get_resource_name()]
+
+func _get_resource_name() -> String:
+	if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.stats != null:
+		var resource_name := str(_bound_hero.stats.unit_resource_name).strip_edges()
+		if resource_name != "":
+			return resource_name
+	return "Resource"
 
 ## Appends a clear affordability reason to an active skill tooltip.
 func _format_active_skill_tooltip(skill: SkillData) -> String:
 	var tooltip := _format_skill_tooltip(skill)
 	if not _can_afford_active_skill(skill):
 		var current_resource := 0.0
-		var max_resource := 0.0
 		if _bound_hero != null and is_instance_valid(_bound_hero):
 			if "unit_resource" in _bound_hero:
 				current_resource = float(_bound_hero.get("unit_resource"))
 			elif "resource" in _bound_hero:
 				current_resource = float(_bound_hero.get("resource"))
-			if _bound_hero.stats != null:
-				max_resource = float(_bound_hero.stats.max_resource)
-		var cost := skill.resolve_resource_cost(current_resource, max_resource)
-		tooltip += "\nRequires %.0f resource (cost %.0f)" % [cost, cost]
+		var cost := _get_skill_resource_cost(skill)
+		tooltip += "\nNeed %.0f more %s (have %.0f)" % [maxf(0.0, cost - current_resource), _get_resource_name().to_lower(), current_resource]
 	return tooltip
 
 func _update_active_button_label(slot: int, key_name: String) -> void:
@@ -908,26 +929,33 @@ func _update_active_button_label(slot: int, key_name: String) -> void:
 	var can_afford := _can_afford_active_skill(skill)
 
 	if skill == null:
-		btn.text = "[%s]\n---" % key_name
+		btn.text = ""
 		btn.tooltip_text = ""
 		btn.disabled = true
 		btn.modulate = Color.WHITE
+		_set_skill_button_visual(btn, null, "[%s]" % key_name, "", "")
 	elif not _is_skill_unlocked(skill):
-		btn.text = "[%s] %s\nLOCKED" % [key_name, skill.display_name]
+		btn.text = ""
 		var owned := _unlock_pouch.count_for(_unlock_ingredient) if _unlock_pouch != null and _unlock_ingredient != null else 0
 		btn.tooltip_text = "Consume 1 Pure Water to unlock. Owned: %d." % owned
+		TooltipHoverFeedback.attach(btn)
 		btn.disabled = true
 		btn.modulate = Color(0.48, 0.49, 0.54, 0.72)
+		_set_skill_button_visual(btn, skill, "[%s]" % key_name, "[1W]", "LOCKED")
 	elif cd > 0.0:
-		btn.text = "[%s]\n%.1fs" % [key_name, cd]
+		btn.text = ""
 		btn.tooltip_text = _format_active_skill_tooltip(skill)
+		TooltipHoverFeedback.attach(btn)
 		btn.disabled = true
 		btn.modulate = Color.WHITE
+		_set_skill_button_visual(btn, skill, "[%s]" % key_name, "[%d]" % roundi(_get_skill_resource_cost(skill)), "%.1f" % cd)
 	else:
-		btn.text = "[%s]\n%s" % [key_name, skill.display_name]
+		btn.text = ""
 		btn.tooltip_text = _format_active_skill_tooltip(skill)
+		TooltipHoverFeedback.attach(btn)
 		btn.disabled = not _skills_enabled or not in_combat or not can_afford
 		btn.modulate = Color.WHITE
+		_set_skill_button_visual(btn, skill, "[%s]" % key_name, "[%d]" % roundi(_get_skill_resource_cost(skill)), "")
 
 func _update_passive_button_label(slot: int) -> void:
 	if slot < 0 or slot >= _passive_buttons.size():
@@ -940,28 +968,110 @@ func _update_passive_button_label(slot: int) -> void:
 	var is_on := _get_passive_state(slot, skill)
 
 	if skill == null:
-		btn.text = "[%d]\n---" % (slot + 1)
+		btn.text = ""
 		btn.tooltip_text = ""
 		btn.disabled = true
 		btn.button_pressed = false
 		btn.modulate = Color.WHITE
+		_set_skill_button_visual(btn, null, "[%d]" % (slot + 1), "", "")
 		_set_passive_glow(btn, false)
 	elif not _is_skill_unlocked(skill):
-		btn.text = "[%d] %s\nLOCKED" % [slot + 1, skill.display_name]
+		btn.text = ""
 		var owned := _unlock_pouch.count_for(_unlock_ingredient) if _unlock_pouch != null and _unlock_ingredient != null else 0
 		btn.tooltip_text = "Consume 1 Pure Water to unlock. Owned: %d." % owned
+		TooltipHoverFeedback.attach(btn)
 		btn.disabled = true
 		btn.button_pressed = false
 		btn.modulate = Color(0.48, 0.49, 0.54, 0.72)
+		_set_skill_button_visual(btn, skill, "[%d]" % (slot + 1), "[1W]", "LOCKED")
 		_set_passive_glow(btn, false)
 	else:
 		var state_str := "ON" if is_on else "OFF"
-		btn.text = "[%d] %s\n(%s)" % [slot + 1, skill.display_name, state_str]
+		btn.text = ""
 		btn.tooltip_text = _format_skill_tooltip(skill)
+		TooltipHoverFeedback.attach(btn)
 		btn.disabled = not _skills_enabled or not in_setup
 		btn.button_pressed = is_on
 		btn.modulate = Color.WHITE
+		_set_skill_button_visual(btn, skill, "[%d]" % (slot + 1), state_str, "")
 		_set_passive_glow(btn, is_on)
+
+func _set_skill_button_visual(button: Button, skill: SkillData, key_text: String, detail_text: String, overlay_text: String) -> void:
+	button.icon = null
+	button.expand_icon = false
+	var visual := button.get_node_or_null(^"SkillCardVisual") as VBoxContainer
+	if visual == null:
+		visual = VBoxContainer.new()
+		visual.name = "SkillCardVisual"
+		visual.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		visual.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visual.add_theme_constant_override("separation", 0)
+		var icon_area := Control.new()
+		icon_area.name = "IconArea"
+		icon_area.custom_minimum_size = Vector2(0, 39)
+		icon_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		icon_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		visual.add_child(icon_area)
+		var icon := TextureRect.new()
+		icon.name = "SkillIcon"
+		icon.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_area.add_child(icon)
+		var state := Label.new()
+		state.name = "StateOverlay"
+		state.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		state.add_theme_font_size_override("font_size", 10)
+		state.add_theme_color_override("font_color", Color.WHITE)
+		state.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.95))
+		state.add_theme_constant_override("outline_size", 3)
+		state.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon_area.add_child(state)
+		var footer := PanelContainer.new()
+		footer.name = "Footer"
+		footer.custom_minimum_size = Vector2(0, 25)
+		footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var footer_style := StyleBoxFlat.new()
+		footer_style.bg_color = Color(0.0, 0.0, 0.0, 1.0)
+		footer_style.content_margin_left = 3
+		footer_style.content_margin_right = 3
+		footer_style.content_margin_top = 0
+		footer_style.content_margin_bottom = 0
+		footer.add_theme_stylebox_override("panel", footer_style)
+		var footer_row := HBoxContainer.new()
+		footer_row.name = "FooterRow"
+		footer_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		footer.add_child(footer_row)
+		var key_label := Label.new()
+		key_label.name = "KeyLabel"
+		key_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		key_label.add_theme_font_size_override("font_size", 14)
+		key_label.add_theme_color_override("font_color", Color.WHITE)
+		key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		footer_row.add_child(key_label)
+		var detail_label := Label.new()
+		detail_label.name = "DetailLabel"
+		detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		detail_label.add_theme_font_size_override("font_size", 14)
+		detail_label.add_theme_color_override("font_color", Color.WHITE)
+		detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		footer_row.add_child(detail_label)
+		visual.add_child(footer)
+		button.add_child(visual)
+		button.move_child(visual, 0)
+	var icon_node := visual.get_node(^"IconArea/SkillIcon") as TextureRect
+	icon_node.texture = skill.icon if skill != null and skill.icon != null else (WATER_HAMMER_ICON if skill != null else null)
+	var state_node := visual.get_node(^"IconArea/StateOverlay") as Label
+	state_node.text = overlay_text
+	state_node.visible = overlay_text != ""
+	var key_node := visual.get_node(^"Footer/FooterRow/KeyLabel") as Label
+	key_node.text = key_text
+	var detail_node := visual.get_node(^"Footer/FooterRow/DetailLabel") as Label
+	detail_node.text = detail_text
+	visual.modulate = Color(0.48, 0.49, 0.54, 0.72) if button.disabled else Color.WHITE
 
 func _set_passive_glow(btn: Button, enabled: bool) -> void:
 	var glow := btn.get_node_or_null(^"PassiveGlow") as Panel

@@ -144,6 +144,7 @@ func _rebuild_stats(entries: Array) -> void:
 		card.custom_minimum_size = Vector2(0, 34)
 		card.text = "%s  %s" % [str(entry.get("icon", "•")), str(entry.get("value", "—"))]
 		card.tooltip_text = "%s\n%s" % [str(entry.get("label", "Stat")), str(entry.get("tooltip", ""))]
+		TooltipHoverFeedback.attach(card)
 		card.add_theme_stylebox_override(&"normal", _stat_style())
 		card.add_theme_stylebox_override(&"hover", _stat_hover_style())
 		_stats_grid.add_child(card)
@@ -169,6 +170,7 @@ func _rebuild_statuses(entries: Array) -> void:
 		var icon_size: Variant = entry.get("icon_size", Vector2(22.0, 22.0))
 		chip.custom_minimum_size = icon_size if icon_size is Vector2 else Vector2(22.0, 22.0)
 		chip.tooltip_text = str(entry.get("tooltip", chip.text))
+		TooltipHoverFeedback.attach(chip)
 		chip.add_theme_stylebox_override(&"normal", _chip_style(entry.get("color", Color(0.28, 0.45, 0.70, 1.0)) as Color))
 		_status_row.add_child(chip)
 		var count_overlay := str(entry.get("count_overlay", ""))

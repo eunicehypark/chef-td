@@ -587,12 +587,12 @@ func show_skill_inspection(skill: SkillData, is_passive: bool) -> void:
 	if skill == null:
 		return
 	var type_text := "Magic" if skill.damage_type == UnitStats.DamageType.MAGIC else ("True" if skill.damage_type == UnitStats.DamageType.TRUE else "Physical")
-	var cost_text := "All current" if skill.consumes_all_resource else "%.0f" % skill.resource_cost
+	var cost_text := skill_bar.get_skill_cost_display(skill) if skill_bar != null and skill_bar.has_method("get_skill_cost_display") else ("All current" if skill.consumes_all_resource else "%.0f" % skill.resource_cost)
 	var entries: Array[Dictionary] = [
 		{"icon": "TYPE", "value": "Passive" if is_passive else "Active", "label": "Skill Type", "tooltip": "Passive skills toggle during setup. Active skills are cast during combat."},
 	]
 	if not is_passive:
-		entries.append({"icon": "COST", "value": cost_text, "label": "Resource Cost", "tooltip": "Resource required when casting this skill."})
+		entries.append({"icon": "COST", "value": cost_text, "label": "Resource Cost", "tooltip": "Current resource cost when casting this skill."})
 		entries.append({"icon": "CD", "value": "%.1fs" % skill.cooldown, "label": "Cooldown", "tooltip": "Time before this skill can be cast again."})
 		entries.append({"icon": "DMG", "value": "%d %s" % [skill.damage, type_text], "label": "Base Damage", "tooltip": "Base damage and its mitigation type."})
 		entries.append({"icon": "RNG", "value": "%d cells" % skill.range_cells, "label": "Cast Range", "tooltip": "Maximum targeting reach in board cells."})
@@ -795,6 +795,7 @@ func _apply_bar_value(bar: Range, current: float, max_val: float, label_prefix: 
 
 	var formatted := "%s: %d / %d" % [prefix, roundi(current), roundi(max_val)]
 	bar.tooltip_text = formatted
+	TooltipHoverFeedback.attach(bar)
 
 	var overlay := _get_bar_label(bar)
 	if overlay != null:

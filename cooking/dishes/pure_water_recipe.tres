@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="DishData" format=3 uid="uid://bulu54728sv0a"]
 
+[ext_resource type="Script" uid="uid://ce4aq53hpvslr" path="res://cooking/dishes/dish_effect.gd" id="1_coulf"]
 [ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="1_dish"]
 [ext_resource type="Texture2D" uid="uid://bmbnwl7ue82ms" path="res://cooking/dishes/pure_water-ph.png" id="2_icon"]
 [ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_rmxvv"]
@@ -12,7 +13,8 @@ script = ExtResource("1_dish")
 uid = "pure_water_recipe"
 display_name = "Pure Water"
 icon = ExtResource("2_icon")
-notes = "Talax purifies water with one vial, which is consumed in the process."
+upgrade_effect_description = "d"
+notes = "The purest of water extracted by Talax from the environment. It can be used to unlock Talax's skills."
 required_apparatus = ExtResource("3_vial")
 apparatus_charges_cost = 1
 required_hero_id = &"talax"

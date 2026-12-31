@@ -151,7 +151,7 @@ func _get_bonus_hp_regen() -> float:
 	var cap := _water_cap()
 	var ratio := (water / cap) if cap > 0.0 else 0.0
 	var high_water_regen := (cap * 0.10) if ratio > WATER_HIGH_THRESHOLD else 0.0
-	return super._get_bonus_hp_regen() + high_water_regen + _moisturized_bonus_regen
+	return high_water_regen + _moisturized_bonus_regen
 
 ## Ticks [Hero] regen, feeds Water Gang scaling from heals, and keeps [member water] aligned.
 func _process_regen(delta: float) -> void:
@@ -312,6 +312,17 @@ func _resolve_skill_key(skill: SkillData) -> StringName:
 		return skill.behavior_id
 	return StringName(skill.resource_name.to_lower())
 
+func get_skill_resource_cost(skill: SkillData) -> float:
+	match _resolve_skill_key(skill):
+		&"water_hammer", &"water_you_doing":
+			return maxf(0.0, water)
+		&"moisturized":
+			return _water_cap() * 0.25
+		&"water_jet":
+			return 100.0
+		_:
+			return super.get_skill_resource_cost(skill)
+
 ## Overrides custom Talax active skills; returns false to fall back to [Hero].
 func _execute_hero_skill_override(skill: SkillData, target_cell: Vector2i, active_board: Board) -> bool:
 	match _resolve_skill_key(skill):
@@ -457,8 +468,7 @@ func _cast_water_jet(skill: SkillData, _target_cell: Vector2i, active_board: Boa
 	# Water Jet hits each enemy (including bosses) ahead of Talax in his row,
 	# dealing its usual max-HP damage once before sweeping survivors forward.
 	for enemy in targets:
-		var max_hp_val := float(enemy.stats.max_hp) if enemy.stats != null else enemy.hp
-		enemy.take_damage(maxi(1, roundi(max_hp_val * water_jet_max_hp_pct)), UnitStats.DamageType.MAGIC)
+		enemy.take_damage(_get_water_jet_damage(), UnitStats.DamageType.MAGIC)
 		if is_instance_valid(enemy) and not enemy.is_downed and enemy.hp > 0.0:
 			enemy.global_position = push_destination
 
@@ -487,8 +497,11 @@ func _update_water_jet_drag_targets() -> void:
 			continue
 		if enemy.global_position.distance_to(global_position) <= hit_radius:
 			_water_jet_drag_offsets[id] = enemy.global_position - global_position
-			var max_hp_val := float(enemy.stats.max_hp) if enemy.stats != null else enemy.hp
-			enemy.take_damage(maxi(1, roundi(max_hp_val * water_jet_max_hp_pct)), UnitStats.DamageType.MAGIC)
+			enemy.take_damage(_get_water_jet_damage(), UnitStats.DamageType.MAGIC)
+
+func _get_water_jet_damage() -> int:
+	var talax_max_hp := float(stats.max_hp) if stats != null else hp
+	return maxi(1, roundi(talax_max_hp * water_jet_max_hp_pct))
 
 func _cast_water_you_doing(skill: SkillData, active_board: Board) -> void:
 	var consumed := water

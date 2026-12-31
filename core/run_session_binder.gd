@@ -59,6 +59,7 @@ static func _bind_cooking(main: MainGame, run_state: RunState) -> void:
 
 	_connect_once(main.cooking_controller, &"feed_mode_changed", Callable(main, "_on_controller_feed_mode_changed"))
 	_connect_once(main.cooking_controller, &"dish_fed", Callable(main, "_on_dish_fed"))
+	_connect_once(main.cooking_controller, &"recipe_unlocked", Callable(main, "_on_recipe_unlocked"))
 
 	if main.cooking_window != null:
 		main.cooking_window.setup_with_apparatus(
@@ -139,6 +140,8 @@ static func _bind_events_and_setup(main: MainGame, run_state: RunState, ui_stage
 			main.events_controller.set_drop_controller(main.combat_controller.drop_controller)
 		if main.events_controller.has_method("set_dish_pouch") and run_state.dish_pouch != null:
 			main.events_controller.set_dish_pouch(run_state.dish_pouch)
+		if main.events_controller.has_method("set_cooking_controller") and main.cooking_controller != null:
+			main.events_controller.set_cooking_controller(main.cooking_controller)
 
 		_connect_once(main.events_controller, &"event_started", Callable(main, "_on_event_started"))
 		_connect_once(main.events_controller, &"event_completed", Callable(main, "_on_event_completed"))

@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://bqahedn7e7m5p"]
 
 [ext_resource type="Texture2D" uid="uid://dvpfg0wi1x3e7" path="res://combat/units/towers/pearly/pearly-ph.png" id="1_15qmh"]
+[ext_resource type="Script" uid="uid://bm6idxn2avb8i" path="res://combat/units/ability_data.gd" id="1_mgn6u"]
 [ext_resource type="PackedScene" uid="uid://bnexs6bhior1y" path="res://combat/units/towers/pearly/pearly_projectile.tscn" id="2_l4x4g"]
 [ext_resource type="PackedScene" uid="uid://hiimb6oel35j" path="res://combat/units/towers/pearly/pearly.tscn" id="3_l4x4g"]
 [ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="3_l5b24"]
@@ -9,7 +10,6 @@
 [sub_resource type="Resource" id="Resource_wjrpx"]
 script = ExtResource("4_lyacp")
 max_hp = 40
-hp_regen = 0.1
 attack_damage = 80
 attack_range = 1000.0
 metadata/_custom_type_script = "uid://bd638e3mh1h0c"

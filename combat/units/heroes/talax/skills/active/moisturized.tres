@@ -1,5 +1,6 @@
 [gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://xc2qj5wpgwpb"]
 
+[ext_resource type="Texture2D" uid="uid://cmrq3v7fdmdun" path="res://combat/units/heroes/talax/skills/active/moisturized-icon.png" id="1_eglsw"]
 [ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_h6dgj"]
 
 [resource]
@@ -8,6 +9,7 @@ display_name = "Moisturized"
 skill_id = &"moisturized"
 behavior_id = &"moisturized"
 description = "Spend 25% of max water to heal and gain temporary HP regen and flat damage reduction."
+icon = ExtResource("1_eglsw")
 target_shape = 2
 requires_target_cell = false
 cooldown = 10.0

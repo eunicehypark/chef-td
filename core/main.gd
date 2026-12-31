@@ -57,6 +57,11 @@ var _dev_item_panel: DevItemPanel
 var _start_menu: StartMenu
 var _tutorial_mode: TutorialDirector
 var _tutorial_run_active: bool = false
+var _recipe_unlock_layer: CanvasLayer
+var _recipe_unlock_panel: PanelContainer
+var _recipe_unlock_rows: VBoxContainer
+var _continue_after_recap_close: bool = false
+var _wave_ingredient_drops: Dictionary = {}
 
 var _ui: StageBootstrapper.UIBindings
 var _run_profile: RunProfile
@@ -605,6 +610,7 @@ func _perform_full_reset(tutorial_run: bool = false) -> void:
 	if _resetting:
 		return
 	_resetting = true
+	_close_recipe_unlock_panel()
 	if not tutorial_run and _tutorial_mode != null and _tutorial_mode.is_running():
 		_tutorial_mode.stop_tutorial()
 	_tutorial_run_active = tutorial_run
@@ -672,18 +678,9 @@ func _perform_full_reset(tutorial_run: bool = false) -> void:
 		setup_controller.enter_setup_phase()
 	_sync_hud_defaults()
 
-	if events_controller != null and not tutorial_run:
-		var opening_hud := get_hud()
-		if opening_hud != null:
-			var opening_tween := opening_hud.show_arena_announcement(_event_announcement_text(), 0.65)
-			_begin_event_after_announcement(opening_tween, _wave_start_token, 0)
-		else:
-			events_controller.begin_event_phase(0)
-			call_deferred("_sync_dialogue_stage_to_arena")
-	else:
-		if not tutorial_run:
-			push_warning("[MainGame] events_controller is not assigned; entering Prep directly.")
-		_enter_prep_phase(1 if tutorial_run else run_state.wave, "Start Wave")
+	_enter_prep_phase(1 if tutorial_run else run_state.wave, "Start Wave")
+	if not tutorial_run:
+		_show_startup_recipe_announcement()
 
 	_resetting = false
 
@@ -1129,6 +1126,7 @@ func _on_start_wave_pressed() -> void:
 	if run_state != null:
 		run_state.capture_board_snapshot(board, _get_hero_target())
 
+	_wave_ingredient_drops.clear()
 	if combat_controller != null:
 		var started_wave := combat_controller.enter_combat_phase()
 		if started_wave <= 0:
@@ -1190,6 +1188,8 @@ func _get_world_node() -> Node:
 func _on_enemy_ingredient_drop_visual(ingredient: IngredientData, world_position: Vector2) -> void:
 	if ingredient == null:
 		return
+	if run_state != null and run_state.phase == "Combat":
+		_wave_ingredient_drops[ingredient] = int(_wave_ingredient_drops.get(ingredient, 0)) + 1
 	if _drop_fly_controller == null or not is_instance_valid(_drop_fly_controller):
 		_drop_fly_controller = DropFlyController.new()
 		_drop_fly_controller.name = "DropFlyController"
@@ -1284,12 +1284,12 @@ func _on_combat_wave_cleared(completed_wave: int) -> void:
 		return
 	if _open_battle_reward_draft(completed_wave, completed_type, func() -> void:
 		if wave_clear_token == _wave_start_token and board != null and not board.game_over:
-			_sync_hud_status(run_state.phase, true, "Continue", held_step)
+			_show_wave_recap(completed_wave, held_step)
 			if _tutorial_run_active and _tutorial_mode != null:
 				_tutorial_mode.on_wave_cleared(was_boss)
 	):
 		return
-	_sync_hud_status(run_state.phase, true, "Continue", held_step)
+	_show_wave_recap(completed_wave, held_step)
 	if _tutorial_run_active and _tutorial_mode != null:
 		_tutorial_mode.on_wave_cleared(was_boss)
 
@@ -1430,14 +1430,6 @@ func _event_announcement_text() -> String:
 		if cycle_name != "":
 			event_name = cycle_name
 	return "Event: %s" % event_name
-
-func _begin_event_after_announcement(announcement: Tween, token: int, completed_wave: int) -> void:
-	if announcement != null:
-		await announcement.finished
-	if token != _wave_start_token or events_controller == null:
-		return
-	events_controller.begin_event_phase(completed_wave)
-	call_deferred("_sync_dialogue_stage_to_arena")
 
 func _on_event_started(completed_wave: int) -> void:
 	if run_state != null:
@@ -1593,6 +1585,205 @@ func _on_cooking_notify(message: String) -> void:
 		String(state["label"]),
 		_get_trail_display_step()
 	)
+
+func _on_recipe_unlocked(dish: DishData, is_recap: bool = false, recap_text: String = "") -> void:
+	if dish == null and not is_recap:
+		return
+	if _recipe_unlock_layer == null or not is_instance_valid(_recipe_unlock_layer):
+		_recipe_unlock_layer = CanvasLayer.new()
+		_recipe_unlock_layer.name = "RecipeUnlockLayer"
+		_recipe_unlock_layer.layer = 70
+		add_child(_recipe_unlock_layer)
+
+	if _recipe_unlock_panel == null or not is_instance_valid(_recipe_unlock_panel):
+		var backdrop := Control.new()
+		backdrop.name = "RecipeUnlockBackdrop"
+		backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+		_recipe_unlock_layer.add_child(backdrop)
+		_recipe_unlock_panel = PanelContainer.new()
+		_recipe_unlock_panel.name = "RecipeUnlockPanel"
+		_recipe_unlock_panel.custom_minimum_size = Vector2(430, 0)
+		_recipe_unlock_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+		var panel_style := StyleBoxFlat.new()
+		panel_style.bg_color = Color(0.025, 0.045, 0.075, 1.0)
+		panel_style.border_width_left = 2
+		panel_style.border_width_top = 2
+		panel_style.border_width_right = 2
+		panel_style.border_width_bottom = 2
+		panel_style.border_color = Color(0.82, 0.94, 1.0, 1.0)
+		panel_style.shadow_color = Color(0.85, 0.95, 1.0, 0.0)
+		panel_style.shadow_size = 18
+		panel_style.corner_radius_top_left = 12
+		panel_style.corner_radius_top_right = 12
+		panel_style.corner_radius_bottom_right = 12
+		panel_style.corner_radius_bottom_left = 12
+		panel_style.content_margin_left = 12
+		panel_style.content_margin_top = 10
+		panel_style.content_margin_right = 12
+		panel_style.content_margin_bottom = 10
+		_recipe_unlock_panel.add_theme_stylebox_override("panel", panel_style)
+		var panel_glow_tween := create_tween().bind_node(_recipe_unlock_panel).set_loops()
+		panel_glow_tween.tween_property(panel_style, "shadow_color", Color(0.85, 0.95, 1.0, 0.95), 0.8)
+		panel_glow_tween.tween_property(panel_style, "shadow_color", Color(0.85, 0.95, 1.0, 0.15), 0.8)
+		_recipe_unlock_panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		_recipe_unlock_panel.position = Vector2(-215, -120)
+		backdrop.add_child(_recipe_unlock_panel)
+		var margin := MarginContainer.new()
+		margin.add_theme_constant_override("margin_left", 18)
+		margin.add_theme_constant_override("margin_top", 14)
+		margin.add_theme_constant_override("margin_right", 18)
+		margin.add_theme_constant_override("margin_bottom", 14)
+		_recipe_unlock_panel.add_child(margin)
+		var content := VBoxContainer.new()
+		content.add_theme_constant_override("separation", 10)
+		margin.add_child(content)
+		var heading_row := HBoxContainer.new()
+		content.add_child(heading_row)
+		var heading := Label.new()
+		heading.text = "Wave Recap" if is_recap else "New Dishes Unlocked"
+		heading.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		heading.add_theme_font_size_override("font_size", 22)
+		heading_row.add_child(heading)
+		var close_button := Button.new()
+		close_button.text = "Close"
+		close_button.pressed.connect(_close_recipe_unlock_panel)
+		heading_row.add_child(close_button)
+		_recipe_unlock_rows = VBoxContainer.new()
+		_recipe_unlock_rows.add_theme_constant_override("separation", 6)
+		content.add_child(_recipe_unlock_rows)
+		var cook_button := Button.new()
+		cook_button.name = "GoToCookButton"
+		cook_button.text = "Continue" if is_recap else "Go to Cook"
+		cook_button.custom_minimum_size = Vector2(0, 42)
+		var cook_style := StyleBoxFlat.new()
+		cook_style.bg_color = Color(0.07, 0.11, 0.15, 1.0)
+		cook_style.border_width_left = 2
+		cook_style.border_width_top = 2
+		cook_style.border_width_right = 2
+		cook_style.border_width_bottom = 2
+		cook_style.border_color = Color.WHITE
+		cook_style.corner_radius_top_left = 8
+		cook_style.corner_radius_top_right = 8
+		cook_style.corner_radius_bottom_right = 8
+		cook_style.corner_radius_bottom_left = 8
+		cook_style.content_margin_left = 16
+		cook_style.content_margin_top = 8
+		cook_style.content_margin_right = 16
+		cook_style.content_margin_bottom = 8
+		cook_button.add_theme_stylebox_override("normal", cook_style)
+		cook_button.add_theme_stylebox_override("hover", cook_style)
+		cook_button.add_theme_stylebox_override("pressed", cook_style)
+		cook_button.add_theme_stylebox_override("focus", cook_style)
+		if is_recap:
+			cook_button.pressed.connect(_on_wave_recap_continue)
+		else:
+			cook_button.pressed.connect(_on_recipe_unlock_go_to_cook)
+		content.add_child(cook_button)
+	_recipe_unlock_layer.visible = true
+	if is_recap:
+		_continue_after_recap_close = true
+		var recap_line := Label.new()
+		recap_line.text = recap_text
+		recap_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_recipe_unlock_rows.add_child(recap_line)
+		return
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(56, 56)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture = dish.icon
+	icon.tooltip_text = dish.get_tooltip_text()
+	TooltipHoverFeedback.attach(icon)
+	row.add_child(icon)
+	var name_label := Label.new()
+	name_label.text = dish.display_name if dish.display_name != "" else "Dish"
+	name_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_label.tooltip_text = dish.get_tooltip_text()
+	TooltipHoverFeedback.attach(name_label)
+	row.add_child(name_label)
+	_recipe_unlock_rows.add_child(row)
+
+func _show_startup_recipe_announcement() -> void:
+	if cooking_controller == null:
+		return
+	var pure_water_recipe := cooking_controller.find_recipe_by_id("pure_water_recipe")
+	if pure_water_recipe != null:
+		_on_recipe_unlocked(pure_water_recipe)
+
+func _show_wave_recap(completed_wave: int, _held_step: int) -> void:
+	_close_recipe_unlock_panel()
+	_continue_after_recap_close = true
+	var recap_lines := PackedStringArray([
+		"Wave %d cleared." % completed_wave,
+		"Next: %s" % _pending_button_label,
+	])
+	_on_recipe_unlocked(null, true, "\n".join(recap_lines))
+	if _recipe_unlock_rows == null:
+		return
+	var drops_heading := Label.new()
+	drops_heading.text = "Ingredient Drops"
+	drops_heading.add_theme_font_size_override("font_size", 16)
+	_recipe_unlock_rows.add_child(drops_heading)
+	if _wave_ingredient_drops.is_empty():
+		var none_label := Label.new()
+		none_label.text = "None"
+		_recipe_unlock_rows.add_child(none_label)
+		return
+	var drops_row := HFlowContainer.new()
+	drops_row.add_theme_constant_override("h_separation", 8)
+	drops_row.add_theme_constant_override("v_separation", 8)
+	_recipe_unlock_rows.add_child(drops_row)
+	for raw_ingredient in _wave_ingredient_drops.keys():
+		var ingredient := raw_ingredient as IngredientData
+		if ingredient == null:
+			continue
+		var item := HBoxContainer.new()
+		item.add_theme_constant_override("separation", 5)
+		var ingredient_tip := _ingredient_drop_tooltip(ingredient)
+		item.tooltip_text = ingredient_tip
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(42, 42)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = ingredient.icon
+		icon.tooltip_text = ingredient_tip
+		item.add_child(icon)
+		var count_label := Label.new()
+		count_label.text = "x%d" % int(_wave_ingredient_drops[ingredient])
+		count_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		item.add_child(count_label)
+		TooltipHoverFeedback.attach(item)
+		TooltipHoverFeedback.attach(icon)
+		drops_row.add_child(item)
+
+func _ingredient_drop_tooltip(ingredient: IngredientData) -> String:
+	if ingredient == null:
+		return ""
+	var name := ingredient.display_name if ingredient.display_name.strip_edges() != "" else String(ingredient.id)
+	return name if ingredient.description.strip_edges() == "" else "%s\n%s" % [name, ingredient.description]
+
+func _close_recipe_unlock_panel() -> void:
+	var should_continue := _continue_after_recap_close
+	if _recipe_unlock_layer != null and is_instance_valid(_recipe_unlock_layer):
+		_recipe_unlock_layer.queue_free()
+	_recipe_unlock_layer = null
+	_recipe_unlock_panel = null
+	_recipe_unlock_rows = null
+	_continue_after_recap_close = false
+	if should_continue:
+		_on_start_wave_pressed()
+
+func _on_recipe_unlock_go_to_cook() -> void:
+	_continue_after_recap_close = false
+	_close_recipe_unlock_panel()
+	_on_cook_pressed()
+
+func _on_wave_recap_continue() -> void:
+	_close_recipe_unlock_panel()
 
 func _on_controller_feed_mode_changed(active: bool, dish: DishData) -> void:
 	if _tutorial_run_active and _tutorial_mode != null:

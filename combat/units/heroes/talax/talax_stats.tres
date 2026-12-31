@@ -5,10 +5,8 @@
 [resource]
 script = ExtResource("1_g6lyd")
 max_hp = 400
-hp_regen = 5.0
 unit_resource_name = "Water"
 max_resource = 200.0
-high_resource_hp_regen_ratio = 0.1
 attack_damage = 50
 attack_range = 90.0
 metadata/_custom_type_script = "uid://bd638e3mh1h0c"

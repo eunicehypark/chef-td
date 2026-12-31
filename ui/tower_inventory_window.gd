@@ -101,6 +101,7 @@ func _build_tower_slot(tower: TowerData) -> Button:
 	btn.mouse_entered.connect(func() -> void:
 		_show_tooltip(_format_tower_tooltip(tower), btn.global_position)
 	)
+	TooltipHoverFeedback.attach(btn, _format_tower_tooltip(tower))
 	btn.mouse_exited.connect(_hide_tooltip)
 	return btn
 

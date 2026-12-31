@@ -7,6 +7,7 @@ signal recipes_changed(recipes: Array[DishData])
 signal feed_mode_changed(active: bool, dish: DishData)
 signal dish_fed(dish: DishData, target: Node)
 signal catalogs_changed()
+signal recipe_unlocked(dish: DishData)
 
 var _pouch: IngredientPouch
 var _apparatus_pouch: ApparatusPouch
@@ -255,6 +256,7 @@ func unlock_recipe(dish: DishData, notify: bool = true, upgrade_target: Node = n
 	if not already_known or added_to_pouch or added_to_list:
 		recipes_changed.emit(recipes.duplicate())
 		if notify and not already_known:
+			recipe_unlocked.emit(dish)
 			_push_notify("Unlocked recipe: %s!" % _dish_name(dish))
 		return true
 	return false
@@ -271,7 +273,7 @@ func unlock_upgrade_recipes_for_skill(skill_id: StringName) -> void:
 		return
 	for dish in recipes:
 		if dish != null and dish.upgrade_skill_id == skill_id:
-			unlock_recipe(dish, false)
+			unlock_recipe(dish, true)
 
 func _has_applied_dish_upgrade(dish: DishData, target: Node = null) -> bool:
 	if dish == null or dish.upgrade_skill_id == &"":

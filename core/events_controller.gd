@@ -29,6 +29,7 @@ var _board: Board
 var _combat_controller: CombatController
 var _drop_controller: DropController
 var _dish_pouch: DishPouch
+var _cooking_controller: CookingController
 var _skill_bar: SkillBar
 var _get_hero: Callable = Callable()
 var _notify: Callable = Callable()
@@ -52,6 +53,9 @@ func set_drop_controller(dc: DropController) -> void:
 ## Assigns the authoritative [DishPouch] used for recipe-unlock grants.
 func set_dish_pouch(pouch: DishPouch) -> void:
 	_dish_pouch = pouch
+
+func set_cooking_controller(controller: CookingController) -> void:
+	_cooking_controller = controller
 
 ## Binds run state, board, controllers, hero resolver, and HUD callbacks.
 func bind(
@@ -619,6 +623,10 @@ func _apply_outcome(outcome: ChoiceOutcome) -> void:
 ## Unlocks guaranteed recipes from [param outcome] into the resolved [DishPouch] and notifies the player.
 func _grant_outcome_recipe_unlocks(outcome: ChoiceOutcome) -> void:
 	if outcome == null or outcome.recipe_unlocks.is_empty():
+		return
+	if _cooking_controller != null:
+		for dish in outcome.recipe_unlocks:
+			_cooking_controller.grant_recipe_unlock(dish, true, &"event")
 		return
 	var pouch: DishPouch = _resolve_dish_pouch()
 	if pouch == null:

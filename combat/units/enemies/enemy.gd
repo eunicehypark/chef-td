@@ -466,7 +466,22 @@ func _on_hp_depleted() -> void:
 	if is_in_group(&"enemies"):
 		remove_from_group(&"enemies")
 
-	queue_free()
+	var knockback_distance := 64.0
+	var board_ref := resolve_board()
+	if board_ref != null and "cell_size" in board_ref:
+		var board_cell_size: Vector2 = board_ref.get("cell_size")
+		if board_cell_size.x > 0.0:
+			knockback_distance = board_cell_size.x
+
+	var fade_target := modulate
+	fade_target.a = 0.0
+	var death_tween := create_tween()
+	death_tween.set_parallel(true)
+	death_tween.tween_property(self, "global_position", global_position + Vector2(knockback_distance, 0.0), 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	death_tween.tween_property(self, "rotation", rotation + PI * 0.5, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	death_tween.set_parallel(false)
+	death_tween.tween_property(self, "modulate", fade_target, 0.65)
+	death_tween.tween_callback(queue_free)
 
 ## Returns a tooltip summary including [member tier] and active freeze/shield status flags.
 func get_hover_summary() -> String:

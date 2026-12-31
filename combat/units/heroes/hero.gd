@@ -324,14 +324,6 @@ func _get_resource_regen_rate() -> float:
 	return stats.resource_regen if stats != null else 0.0
 
 func _get_bonus_hp_regen() -> float:
-	if stats == null:
-		return 0.0
-	var threshold: float = float(stats.get("high_resource_threshold")) if ("high_resource_threshold" in stats) else 0.50
-	var ratio_bonus: float = float(stats.get("high_resource_hp_regen_ratio")) if ("high_resource_hp_regen_ratio" in stats) else 0.0
-	if ratio_bonus <= 0.0 or stats.max_resource <= 0.0:
-		return 0.0
-	if (unit_resource / stats.max_resource) > threshold:
-		return stats.max_resource * ratio_bonus
 	return 0.0
 
 func _process_regen(delta: float) -> void:
@@ -365,10 +357,17 @@ func spend_resource(cost: float) -> bool:
 	_emit_resource_changed()
 	return true
 
+func get_skill_resource_cost(skill: SkillData) -> float:
+	if skill == null:
+		return 0.0
+	var max_resource := float(stats.max_resource) if stats != null else 0.0
+	return skill.resolve_resource_cost(unit_resource, max_resource)
+
 func can_cast_active_skill(skill: SkillData) -> bool:
 	if skill == null or is_downed or is_frozen:
 		return false
-	if skill.resource_cost > 0.0 and unit_resource < skill.resource_cost:
+	var cost := get_skill_resource_cost(skill)
+	if cost > 0.0 and unit_resource < cost:
 		return false
 	return true
 
