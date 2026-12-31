@@ -11,8 +11,10 @@ extends Resource
 
 @export_group("Combat")
 @export var normal_enemy_scene: PackedScene
+## Enemy scenes randomly selected for ordinary waves in this cycle.
+@export var normal_enemy_scenes: Array[PackedScene] = []
 @export var elite_enemy_scene: PackedScene
-@export var opening_swarm_scene: PackedScene
+@export var soul_mite_scene: PackedScene
 @export var boss_scene: PackedScene
 
 @export_group("Choices")

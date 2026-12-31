@@ -171,6 +171,25 @@ func _rebuild_statuses(entries: Array) -> void:
 		chip.tooltip_text = str(entry.get("tooltip", chip.text))
 		chip.add_theme_stylebox_override(&"normal", _chip_style(entry.get("color", Color(0.28, 0.45, 0.70, 1.0)) as Color))
 		_status_row.add_child(chip)
+		var count_overlay := str(entry.get("count_overlay", ""))
+		if count_overlay != "":
+			var badge := Label.new()
+			badge.name = "CountOverlay"
+			badge.text = count_overlay
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			badge.add_theme_font_size_override(&"font_size", 12)
+			badge.add_theme_color_override(&"font_color", Color.WHITE)
+			badge.add_theme_color_override(&"font_outline_color", Color(0.02, 0.04, 0.06, 1.0))
+			badge.add_theme_constant_override(&"outline_size", 3)
+			badge.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+			badge.offset_left = -28.0
+			badge.offset_top = -19.0
+			badge.offset_right = -1.0
+			badge.offset_bottom = -1.0
+			badge.z_index = 2
+			chip.add_child(badge)
 
 func _panel_style() -> StyleBoxFlat:
 	var style := StyleBoxFlat.new()

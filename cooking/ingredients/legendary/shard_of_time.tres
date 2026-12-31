@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://bqsmk4wrfa16n"]
+
+[ext_resource type="Texture2D" uid="uid://bkx7sa3ic0ksy" path="res://cooking/ingredients/legendary/shard_of_time.png" id="1_4g5pn"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="1_opc2j"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_4g5pn"]
+
+[resource]
+script = ExtResource("2_4g5pn")
+id = &"shard_of_time"
+display_name = "Shard of Time"
+icon = ExtResource("1_4g5pn")
+description = "Looking through the shard gives you a distorted view of the past, present, and the future."
+rarity = 2
+metadata/_custom_type_script = "uid://ebsvintsv5pl"

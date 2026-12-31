@@ -16,6 +16,7 @@ extends Node
 @export var tooltip_controller: UnitTooltipController
 
 @export var cooking_window: CookingWindow
+@export var feed_inventory_window: FeedInventoryWindow
 @export var cooking_controller: CookingController
 @export var dish_catalog: DishCatalog
 @export var apparatus_catalog: ApparatusCatalog
@@ -65,6 +66,8 @@ var _pending_trail_kind: int = -1
 var _pending_wave_hint: int = -1
 var _pending_button_label: String = "Start Wave"
 var _awaiting_wave_continue: bool = false
+var _wave_start_pending: bool = false
+var _wave_start_token: int = 0
 
 func get_hud() -> UIHud:
 	return _ui.hud if (_ui != null and _ui.hud != null) else ui_hud
@@ -90,9 +93,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return
 
-	if event is InputEventKey and event.pressed and not event.echo:
+	if (cooking_controller == null or not cooking_controller.is_feeding) and event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_C:
 			_on_cook_pressed()
+			get_viewport().set_input_as_handled()
+			return
+		if event.keycode == KEY_F:
+			_on_feed_pressed()
 			get_viewport().set_input_as_handled()
 			return
 		if event.keycode == KEY_T:
@@ -136,7 +143,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("ui_cancel"):
 			if setup_controller != null:
-				setup_controller.cancel_feed_and_close_cooking_window()
+				setup_controller.cancel_feed_and_close_feeder()
 			else:
 				cooking_controller.cancel_feed_selection()
 				if cooking_window != null and cooking_window.visible:
@@ -195,6 +202,9 @@ func _close_overlays_and_inspector() -> bool:
 			tower_inventory_window.call("close_window")
 		else:
 			tower_inventory_window.visible = false
+		did_close = true
+	if feed_inventory_window != null and feed_inventory_window.visible:
+		_close_overlay_layer(feed_inventory_window)
 		did_close = true
 	if _is_unit_inspector_visible():
 		if _inspector != null:
@@ -362,6 +372,8 @@ func _bootstrap_ui() -> void:
 			skill_bar.passive_toggled.connect(_on_setup_passive_toggled)
 		if skill_bar != null and not skill_bar.active_skill_cast.is_connected(_on_tutorial_active_skill_cast):
 			skill_bar.active_skill_cast.connect(_on_tutorial_active_skill_cast)
+		if not _ui.hud.feed_pressed.is_connected(_on_feed_pressed):
+			_ui.hud.feed_pressed.connect(_on_feed_pressed)
 		if _ui.hud.has_method("bind_run_state"):
 			_ui.hud.bind_run_state(run_state)
 
@@ -369,11 +381,12 @@ func _bootstrap_ui() -> void:
 		var recipe_cb := Callable(self, "_on_tutorial_recipe_selected")
 		if cooking_window.has_signal(&"recipe_selected") and not cooking_window.is_connected(&"recipe_selected", recipe_cb):
 			cooking_window.connect(&"recipe_selected", recipe_cb)
+		var apparatus_cb := Callable(self, "_on_tutorial_apparatus_selected")
+		if cooking_window.has_signal(&"apparatus_selected") and not cooking_window.is_connected(&"apparatus_selected", apparatus_cb):
+			cooking_window.connect(&"apparatus_selected", apparatus_cb)
 		var cooking_closed_cb := Callable(self, "_on_tutorial_cooking_window_closed")
 		if cooking_window.has_signal(&"closed") and not cooking_window.is_connected(&"closed", cooking_closed_cb):
 			cooking_window.connect(&"closed", cooking_closed_cb)
-		if not cooking_window.feed_target_mode_changed.is_connected(_on_tutorial_feed_mode_changed):
-			cooking_window.feed_target_mode_changed.connect(_on_tutorial_feed_mode_changed)
 	if tower_inventory_window != null and tower_inventory_window.has_signal(&"place_requested"):
 		var tower_cb := Callable(self, "_on_tutorial_tower_selected")
 		if not tower_inventory_window.is_connected(&"place_requested", tower_cb):
@@ -507,6 +520,8 @@ func _on_trail_controller_updated(state: Dictionary) -> void:
 func _is_tooltip_blocked() -> bool:
 	if cooking_window != null and cooking_window.visible:
 		return true
+	if feed_inventory_window != null and feed_inventory_window.visible:
+		return true
 	if tower_inventory_window != null and tower_inventory_window.visible:
 		return true
 	if reward_window != null and reward_window.visible:
@@ -585,6 +600,8 @@ func _set_trail_hold_reveal(hold: bool, locked_step: int = -1, locked_kind: int 
 		hud.trail_map_widget.set_hold_reveal(hold, locked_step, locked_kind)
 
 func _perform_full_reset(tutorial_run: bool = false) -> void:
+	_wave_start_token += 1
+	_wave_start_pending = false
 	if _resetting:
 		return
 	_resetting = true
@@ -656,8 +673,13 @@ func _perform_full_reset(tutorial_run: bool = false) -> void:
 	_sync_hud_defaults()
 
 	if events_controller != null and not tutorial_run:
-		events_controller.begin_event_phase(0)
-		call_deferred("_sync_dialogue_stage_to_arena")
+		var opening_hud := get_hud()
+		if opening_hud != null:
+			var opening_tween := opening_hud.show_arena_announcement(_event_announcement_text(), 0.65)
+			_begin_event_after_announcement(opening_tween, _wave_start_token, 0)
+		else:
+			events_controller.begin_event_phase(0)
+			call_deferred("_sync_dialogue_stage_to_arena")
 	else:
 		if not tutorial_run:
 			push_warning("[MainGame] events_controller is not assigned; entering Prep directly.")
@@ -748,6 +770,7 @@ func _close_overlay_layer(layer: CanvasLayer) -> void:
 
 func _close_overlays() -> void:
 	_close_overlay_layer(cooking_window)
+	_close_overlay_layer(feed_inventory_window)
 	_close_overlay_layer(tower_inventory_window)
 	_close_overlay_layer(reward_window)
 	_close_overlay_layer(victory_layer)
@@ -760,6 +783,8 @@ func _set_overlay_visible(target: CanvasLayer, is_open: bool) -> void:
 	if is_open:
 		if cooking_window != null and cooking_window != target:
 			_close_overlay_layer(cooking_window)
+		if feed_inventory_window != null and feed_inventory_window != target:
+			_close_overlay_layer(feed_inventory_window)
 		if tower_inventory_window != null and tower_inventory_window != target:
 			_close_overlay_layer(tower_inventory_window)
 		if reward_window != null and reward_window != target:
@@ -877,6 +902,8 @@ func _sync_hud_status(phase_text: String, button_enabled: bool, button_label: St
 		return
 	target_hud.set_wave_phase(effective_wave, phase_text)
 	target_hud.set_start_wave_enabled(button_enabled, button_label)
+	if target_hud.feed_button != null:
+		target_hud.feed_button.disabled = _awaiting_wave_continue or board == null or board.game_over or board.phase != Board.Phase.SETUP
 
 func _sync_hud_defaults() -> void:
 	var target_hud := get_hud()
@@ -958,6 +985,23 @@ func _on_cook_pressed() -> void:
 	if _tutorial_run_active and _tutorial_mode != null:
 		_tutorial_mode.on_cooking_window_changed(cooking_window.visible)
 
+func _on_feed_pressed() -> void:
+	if _awaiting_wave_continue or board == null or board.game_over or board.phase != Board.Phase.SETUP:
+		return
+	if _tutorial_run_active and _tutorial_mode != null and not _tutorial_mode.allow_control(&"feed"):
+		return
+	_release_button_focus()
+	if setup_controller != null:
+		setup_controller.toggle_feed_window()
+		return
+	if feed_inventory_window == null:
+		return
+	_set_overlay_visible(feed_inventory_window, not feed_inventory_window.visible)
+	if feed_inventory_window.visible:
+		feed_inventory_window.open_window()
+	else:
+		feed_inventory_window.close_window()
+
 func _on_tower_pressed() -> void:
 	if _awaiting_wave_continue:
 		return
@@ -986,6 +1030,8 @@ func _on_reset_pressed() -> void:
 	_perform_full_reset()
 
 func _on_start_wave_pressed() -> void:
+	if _wave_start_pending:
+		return
 	if _tutorial_run_active and _tutorial_mode != null and not _tutorial_mode.allow_wave_button(_awaiting_wave_continue):
 		return
 	_release_button_focus()
@@ -1013,8 +1059,21 @@ func _on_start_wave_pressed() -> void:
 				prep_label = str(trail_controller.call("prepare_wave_spawner", spawner, _pending_trail_kind))
 		_pending_button_label = prep_label
 		_enter_prep_phase(prep_wave, prep_label)
+		var upcoming_name := prep_label.trim_prefix("Start ").strip_edges()
+		var continue_hud := get_hud()
+		var continue_tween: Tween
+		if continue_hud != null:
+			continue_hud.set_start_wave_enabled(false, "Upcoming")
+			continue_tween = continue_hud.show_arena_announcement("Upcoming: %s" % upcoming_name, 0.6)
+		if continue_tween != null:
+			await continue_tween.finished
+		if board == null or board.game_over or run_state == null or run_state.phase != "Prep":
+			return
+		if continue_hud != null:
+			continue_hud.set_start_wave_enabled(true, prep_label)
 		if _tutorial_run_active and _tutorial_mode != null:
-			_tutorial_mode.on_continue_clicked()
+			if _tutorial_mode.is_running():
+				_tutorial_mode.on_continue_clicked()
 		return
 
 	if _pending_trail_kind != -1:
@@ -1029,6 +1088,21 @@ func _on_start_wave_pressed() -> void:
 					_close_overlays()
 					if setup_controller != null:
 						setup_controller.exit_setup_phase()
+					_wave_start_pending = true
+					_wave_start_token += 1
+					var event_start_token := _wave_start_token
+					var event_hud := get_hud()
+					var event_tween: Tween
+					if event_hud != null:
+						event_hud.set_start_wave_enabled(false, "Event Starting")
+						event_tween = event_hud.show_arena_announcement(_event_announcement_text(), 0.65)
+					if event_tween != null:
+						await event_tween.finished
+					if event_start_token != _wave_start_token:
+						return
+					_wave_start_pending = false
+					if board == null or board.game_over:
+						return
 					events_controller.begin_event_phase(wave_hint)
 					call_deferred("_sync_dialogue_stage_to_arena")
 					return
@@ -1037,10 +1111,24 @@ func _on_start_wave_pressed() -> void:
 				if trail_controller != null and trail_controller.has_method("prepare_wave_spawner"):
 					trail_controller.call("prepare_wave_spawner", spawner, kind)
 
-	if run_state != null and board != null:
+	var display_wave := _get_trail_display_step()
+	_wave_start_pending = true
+	_wave_start_token += 1
+	var wave_start_token := _wave_start_token
+	var target_hud := get_hud()
+	if target_hud != null:
+		target_hud.set_start_wave_enabled(false, "Wave Starting")
+		var wave_tween := target_hud.show_wave_start_popup(display_wave)
+		await wave_tween.finished
+	if wave_start_token != _wave_start_token:
+		return
+	_wave_start_pending = false
+	if board == null or board.game_over or board.phase != Board.Phase.SETUP:
+		_sync_hud_status(run_state.phase, true, _pending_button_label, display_wave)
+		return
+	if run_state != null:
 		run_state.capture_board_snapshot(board, _get_hero_target())
 
-	var display_wave := _get_trail_display_step()
 	if combat_controller != null:
 		var started_wave := combat_controller.enter_combat_phase()
 		if started_wave <= 0:
@@ -1155,16 +1243,17 @@ func _on_combat_wave_cleared(completed_wave: int) -> void:
 		run_state.capture_board_snapshot(board, _get_hero_target())
 
 	var was_boss := false
+	var completed_type := WaveSpawner.WaveType.BASIC
 	if combat_controller != null and combat_controller.wave_spawner != null:
-		var wt := combat_controller.wave_spawner.current_wave_type
-		was_boss = wt == WaveSpawner.WaveType.BOSS or wt == WaveSpawner.WaveType.FINAL_BOSS
+		completed_type = combat_controller.wave_spawner.current_wave_type
+		was_boss = completed_type == WaveSpawner.WaveType.BOSS or completed_type == WaveSpawner.WaveType.FINAL_BOSS
 
 	var completed_kind := TrailController.ColumnKind.BOSS_AMBUSH if was_boss else TrailController.ColumnKind.COMBAT
 
 	var next_kind: int = TrailController.ColumnKind.COMBAT
 	if _tutorial_run_active:
 		# Tutorial waves are a scripted sequence. Keep the trail display in sync without
-		# rolling a random event/reward beat that could interrupt the next lesson.
+		# rolling a random event beat that could interrupt the next lesson.
 		if run_state != null and not was_boss:
 			run_state.trail_step += 1
 			run_state.actions_remaining = maxi(0, run_state.actions_remaining - 1)
@@ -1181,8 +1270,26 @@ func _on_combat_wave_cleared(completed_wave: int) -> void:
 	_pending_button_label = "Start Wave" if _tutorial_run_active else _label_for_trail_kind(next_kind)
 	_awaiting_wave_continue = true
 	_set_trail_hold_reveal(true, held_step, completed_kind)
-	_sync_hud_status(run_state.phase, true, "Continue", held_step)
 	_set_post_wave_buttons_locked(true)
+	_wave_start_token += 1
+	var wave_clear_token := _wave_start_token
+	var clear_hud := get_hud()
+	var clear_tween: Tween
+	if clear_hud != null:
+		clear_hud.set_start_wave_enabled(false, "Wave Cleared")
+		clear_tween = clear_hud.show_arena_announcement("Wave %d Victory!" % completed_wave, 0.65)
+	if clear_tween != null:
+		await clear_tween.finished
+	if wave_clear_token != _wave_start_token or board == null or board.game_over:
+		return
+	if _open_battle_reward_draft(completed_wave, completed_type, func() -> void:
+		if wave_clear_token == _wave_start_token and board != null and not board.game_over:
+			_sync_hud_status(run_state.phase, true, "Continue", held_step)
+			if _tutorial_run_active and _tutorial_mode != null:
+				_tutorial_mode.on_wave_cleared(was_boss)
+	):
+		return
+	_sync_hud_status(run_state.phase, true, "Continue", held_step)
 	if _tutorial_run_active and _tutorial_mode != null:
 		_tutorial_mode.on_wave_cleared(was_boss)
 
@@ -1205,8 +1312,109 @@ func _on_final_boss_defeated(completed_wave: int) -> void:
 		combat_controller.freeze_game_state()
 	_clear_projectiles()
 	if victory_layer != null:
-		victory_layer.visible = true
+		victory_layer.visible = false
+	var victory_hud := get_hud()
+	var victory_tween: Tween
+	if victory_hud != null:
+		victory_tween = victory_hud.show_arena_announcement("Victory!", 0.9)
 	_sync_hud_status("Victory!", false, "Run Complete", display_step)
+	if victory_tween != null:
+		await victory_tween.finished
+	if board == null or not board.game_over or run_state == null or run_state.phase != "Victory":
+		return
+	var final_type := combat_controller.wave_spawner.current_wave_type if combat_controller != null and combat_controller.wave_spawner != null else WaveSpawner.WaveType.FINAL_BOSS
+	if _open_battle_reward_draft(completed_wave, final_type, func() -> void:
+		if board != null and board.game_over and run_state != null and run_state.phase == "Victory" and victory_layer != null:
+			victory_layer.visible = true
+	):
+		return
+	if victory_layer != null:
+		victory_layer.visible = true
+
+func _open_battle_reward_draft(completed_wave: int, wave_type: int, on_closed: Callable) -> bool:
+	var reward_controller := reward_window as RewardController
+	var drop_controller: DropController = combat_controller.drop_controller if combat_controller != null else null
+	if reward_controller == null or drop_controller == null:
+		return false
+
+	if drop_controller.ingredient_drop_table == null:
+		drop_controller.ingredient_drop_table = load("res://cooking/ingredients/base_ingredient_drop_table.tres") as IngredientDropTable
+	if drop_controller.tower_drop_table == null:
+		drop_controller.tower_drop_table = load("res://combat/units/towers/base_tower_drop_table.tres") as TowerDropTable
+	if drop_controller.apparatus_drop_table == null:
+		drop_controller.apparatus_drop_table = load("res://cooking/apparatus/base_app_drop_table.tres") as ApparatusDropTable
+
+	var tier := Enemy.EnemyTier.NORMAL
+	var wave_label := "Wave"
+	match wave_type:
+		WaveSpawner.WaveType.CAMP:
+			wave_label = "Camp Wave"
+		WaveSpawner.WaveType.ELITE:
+			tier = Enemy.EnemyTier.ELITE
+			wave_label = "Elite Wave"
+		WaveSpawner.WaveType.BOSS:
+			tier = Enemy.EnemyTier.BOSS
+			wave_label = "Boss Wave"
+		WaveSpawner.WaveType.FINAL_BOSS:
+			tier = Enemy.EnemyTier.BOSS
+			wave_label = "Final Boss"
+
+	var tower_inventory_full := board != null and board.tower_inventory.size() >= Board.MAX_TOWER_INVENTORY
+	var entries := drop_controller.build_draft_pool(reward_controller.draft_count, tier, [], true)
+	if tower_inventory_full:
+		var available_entries: Array[Dictionary] = []
+		for entry in entries:
+			if str(entry.get("kind", "")) != "tower":
+				available_entries.append(entry)
+		entries = available_entries
+	if entries.is_empty() and drop_controller.tower_drop_table != null:
+		if not tower_inventory_full:
+			var fallback_rng := RandomNumberGenerator.new()
+			fallback_rng.randomize()
+			var fallback_tower := drop_controller.tower_drop_table.roll_drop(fallback_rng, tier)
+			if fallback_tower != null:
+				entries.append({
+					"kind": "tower",
+					"tier": "boss" if tier == Enemy.EnemyTier.BOSS else ("elite" if tier == Enemy.EnemyTier.ELITE else "normal"),
+					"payload": fallback_tower,
+					"label": fallback_tower.display_name,
+					"icon": fallback_tower.icon,
+				})
+	if entries.is_empty() and drop_controller.ingredient_drop_table != null and drop_controller.ingredient_drop_table.catalog != null:
+		var ingredient_rarity := IngredientData.Rarity.COMMON
+		if tier == Enemy.EnemyTier.ELITE:
+			ingredient_rarity = IngredientData.Rarity.RARE
+		elif tier == Enemy.EnemyTier.BOSS:
+			ingredient_rarity = IngredientData.Rarity.SOUL
+		var fallback_ingredients := drop_controller.ingredient_drop_table.catalog.get_by_rarity(ingredient_rarity)
+		if fallback_ingredients.is_empty():
+			fallback_ingredients = drop_controller.ingredient_drop_table.catalog.get_by_rarity(IngredientData.Rarity.COMMON)
+		for ingredient in fallback_ingredients:
+			if ingredient == null or not ingredient.can_drop_from_enemies:
+				continue
+			if ingredient.hero_id != &"" and ingredient.hero_id != _get_hero_id():
+				continue
+			entries.append({
+				"kind": "ingredient",
+				"tier": "boss" if tier == Enemy.EnemyTier.BOSS else ("elite" if tier == Enemy.EnemyTier.ELITE else "normal"),
+				"payload": ingredient,
+				"count": 1,
+				"label": ingredient.display_name,
+				"icon": ingredient.icon,
+			})
+			break
+	if entries.is_empty():
+		return false
+
+	reward_controller.set_option_context({"in_run": true, "inventory_full": tower_inventory_full})
+	reward_controller.open_drop_draft(
+		"%s Reward (Wave %d)" % [wave_label, completed_wave],
+		entries,
+		func(entry: Dictionary) -> void: drop_controller.apply_draft_entry(entry),
+		on_closed,
+		false
+	)
+	return true
 
 func _on_combat_defeat_triggered() -> void:
 	_awaiting_wave_continue = false
@@ -1214,6 +1422,22 @@ func _on_combat_defeat_triggered() -> void:
 	_set_post_wave_buttons_locked(false)
 	run_state.set_phase("Defeat")
 	_sync_hud_status(run_state.phase, false, "Start Wave", _get_trail_display_step())
+
+func _event_announcement_text() -> String:
+	var event_name := "Event"
+	if events_controller != null and events_controller.active_cycle != null:
+		var cycle_name := events_controller.active_cycle.display_name.strip_edges()
+		if cycle_name != "":
+			event_name = cycle_name
+	return "Event: %s" % event_name
+
+func _begin_event_after_announcement(announcement: Tween, token: int, completed_wave: int) -> void:
+	if announcement != null:
+		await announcement.finished
+	if token != _wave_start_token or events_controller == null:
+		return
+	events_controller.begin_event_phase(completed_wave)
+	call_deferred("_sync_dialogue_stage_to_arena")
 
 func _on_event_started(completed_wave: int) -> void:
 	if run_state != null:
@@ -1306,13 +1530,13 @@ func _on_tutorial_recipe_selected(dish: DishData) -> void:
 	if _tutorial_run_active and _tutorial_mode != null:
 		_tutorial_mode.on_recipe_selected(dish)
 
+func _on_tutorial_apparatus_selected(apparatus_id: StringName) -> void:
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_apparatus_selected(apparatus_id)
+
 func _on_tutorial_cooking_window_closed() -> void:
 	if _tutorial_run_active and _tutorial_mode != null:
 		_tutorial_mode.on_cooking_window_changed(false)
-
-func _on_tutorial_feed_mode_changed(active: bool, dish: DishData) -> void:
-	if _tutorial_run_active and _tutorial_mode != null:
-		_tutorial_mode.on_feed_mode_changed(active, dish)
 
 func _on_tutorial_tower_selected(tower: TowerData) -> void:
 	if _tutorial_run_active and _tutorial_mode != null:
@@ -1371,6 +1595,8 @@ func _on_cooking_notify(message: String) -> void:
 	)
 
 func _on_controller_feed_mode_changed(active: bool, dish: DishData) -> void:
+	if _tutorial_run_active and _tutorial_mode != null:
+		_tutorial_mode.on_feed_mode_changed(active, dish)
 	if active and dish != null:
 		_sync_hud_status("Select target for %s" % dish.display_name, false, "In Wave", _get_trail_display_step())
 	else:

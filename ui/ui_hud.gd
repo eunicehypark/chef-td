@@ -9,6 +9,8 @@ const TRAIL_RAIL_WIDTH := 168.0
 
 ## Emitted when the player requests the cooking UI.
 signal cook_pressed()
+## Emitted when the player requests the prepared food inventory.
+signal feed_pressed()
 ## Emitted when the player requests the tower UI.
 signal tower_pressed()
 ## Emitted when the player requests a board/run reset.
@@ -38,6 +40,8 @@ signal arena_slot_resized(rect: Rect2)
 
 ## Button that opens the cooking interface.
 @export var cook_button: BaseButton
+## Button that opens the prepared food inventory.
+@export var feed_button: BaseButton
 ## Button that opens the tower interface.
 @export var tower_button: BaseButton
 ## Button that triggers a reset action.
@@ -106,6 +110,8 @@ var _bound_hero: Hero
 var _bound_run_state: RunState
 var _event_active: bool = false
 var _post_wave_locked: bool = false
+var _announcement_layer: CanvasLayer
+var _announcement_root: Control
 var _hero_downed: bool = false
 var _resource_name: String = "MP"
 var _base_phase_text: String = ""
@@ -131,6 +137,8 @@ func _ready() -> void:
 
 	if cook_button == null:
 		cook_button = _find_button(["RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/CookButton", "CookButton"])
+	if feed_button == null:
+		feed_button = _find_button(["RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/FeedButton", "FeedButton"])
 	if tower_button == null:
 		tower_button = _find_button(["RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/TowerButton", "TowerButton"])
 	if reset_button == null:
@@ -224,6 +232,7 @@ func _ready() -> void:
 	_ensure_unit_inspector_panel()
 
 	_connect_button(cook_button, cook_pressed.emit)
+	_connect_button(feed_button, feed_pressed.emit)
 	_connect_button(tower_button, tower_pressed.emit)
 	_connect_button(reset_button, reset_pressed.emit)
 	_connect_button(start_wave_button, start_wave_pressed.emit)
@@ -258,7 +267,7 @@ func set_trail_state(state: Dictionary) -> void:
 ## Locks Cook/Tower/Reset/Skills during the post-wave freeze while keeping StartWaveButton usable as "Continue".
 func set_post_wave_lock(locked: bool) -> void:
 	_post_wave_locked = locked
-	for btn in [cook_button, tower_button, reset_button]:
+	for btn in [cook_button, feed_button, tower_button, reset_button]:
 		if btn != null and is_instance_valid(btn):
 			btn.disabled = locked
 	var bar := skill_bar if skill_bar != null else bottom_skills_bar
@@ -431,6 +440,54 @@ func set_start_wave_enabled(enabled: bool, label: String = "Start Wave") -> void
 	_base_start_wave_label = label
 	_sync_start_wave_button()
 
+func show_arena_announcement(message: String, hold_seconds: float = 0.45) -> Tween:
+	if _announcement_layer == null or not is_instance_valid(_announcement_layer):
+		_announcement_layer = CanvasLayer.new()
+		_announcement_layer.name = "ArenaAnnouncementLayer"
+		_announcement_layer.layer = 60
+		add_child(_announcement_layer)
+		_announcement_root = Control.new()
+		_announcement_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		_announcement_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_announcement_layer.add_child(_announcement_root)
+
+	var popup := PanelContainer.new()
+	popup.name = "ArenaAnnouncement"
+	popup.custom_minimum_size = Vector2(560.0, 116.0)
+	popup.z_index = 10
+	popup.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var arena_rect := arena_viewport_slot.get_global_rect() if arena_viewport_slot != null else get_viewport_rect()
+	popup.position = arena_rect.get_center() - popup.custom_minimum_size * 0.5
+	var panel_style := StyleBoxFlat.new()
+	panel_style.bg_color = Color(0.015, 0.075, 0.095, 0.96)
+	panel_style.border_color = Color(0.08, 0.88, 0.78, 1.0)
+	panel_style.set_border_width_all(3)
+	panel_style.set_corner_radius_all(12)
+	panel_style.content_margin_left = 28.0
+	panel_style.content_margin_top = 18.0
+	panel_style.content_margin_right = 28.0
+	panel_style.content_margin_bottom = 18.0
+	popup.add_theme_stylebox_override("panel", panel_style)
+	var label := Label.new()
+	label.text = message.to_upper()
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 34)
+	label.add_theme_color_override("font_color", Color(0.9, 1.0, 0.96))
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	popup.add_child(label)
+	_announcement_root.add_child(popup)
+	popup.modulate = Color(1.0, 1.0, 1.0, 0.0)
+	var tween := create_tween().bind_node(popup)
+	tween.tween_property(popup, "modulate", Color.WHITE, 0.12)
+	tween.tween_interval(maxf(0.0, hold_seconds))
+	tween.tween_property(popup, "modulate", Color(1.0, 1.0, 1.0, 0.0), 0.2)
+	tween.tween_callback(popup.queue_free)
+	return tween
+
+func show_wave_start_popup(wave_number: int) -> Tween:
+	return show_arena_announcement("Wave %d Start" % wave_number)
+
 ## Updates the wave counter and base phase label text.
 func set_wave_phase(wave: int, phase_text: String) -> void:
 	_base_phase_text = phase_text
@@ -548,7 +605,8 @@ func show_skill_inspection(skill: SkillData, is_passive: bool) -> void:
 		var upgrade := skill_bar.call("get_applied_upgrade_for_skill", skill) as DishData
 		if upgrade != null:
 			var effect_text := upgrade.upgrade_effect_description if upgrade.upgrade_effect_description != "" else upgrade.notes
-			status_entries.append({"label": "", "icon": upgrade.icon, "icon_size": Vector2(40.0, 40.0), "tooltip": "%s\n%s" % [upgrade.display_name, effect_text], "color": Color(0.35, 0.62, 0.78, 1.0)})
+			var upgrade_count := int(skill_bar.call("get_applied_upgrade_count_for_skill", skill)) if skill_bar.has_method("get_applied_upgrade_count_for_skill") else 1
+			status_entries.append({"label": "", "icon": upgrade.icon, "icon_size": Vector2(40.0, 40.0), "count_overlay": "x%d" % maxi(1, upgrade_count), "tooltip": "%s (x%d)\n%s" % [upgrade.display_name, maxi(1, upgrade_count), effect_text], "color": Color(0.35, 0.62, 0.78, 1.0)})
 	var data := {
 		"name": skill.display_name if skill.display_name != "" else "Skill",
 		"meta": "Passive Skill" if is_passive else "Active Skill",

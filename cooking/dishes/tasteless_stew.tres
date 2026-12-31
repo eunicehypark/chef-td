@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DishData" format=3 uid="uid://fimevnsqg88i"]
 
 [ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="1_651yv"]
+[ext_resource type="Script" uid="uid://ce4aq53hpvslr" path="res://cooking/dishes/dish_effect.gd" id="1_reu06"]
 [ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="2_7ws10"]
 [ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="3_qen4n"]
 

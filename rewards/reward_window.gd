@@ -110,7 +110,8 @@ func open_drop_draft(
 	title: String,
 	entries: Array[Dictionary],
 	on_chosen: Callable = Callable(),
-	on_close: Callable = Callable()
+	on_close: Callable = Callable(),
+	can_close: bool = true
 ) -> void:
 	_inventory_full = bool(_option_context.get("inventory_full", false))
 	_rolled_entries = entries.duplicate(true)
@@ -132,7 +133,7 @@ func open_drop_draft(
 	_rebuild_drop_cards()
 
 	if close_button != null:
-		close_button.visible = true
+		close_button.visible = can_close
 	visible = true
 
 func _tier_palette(tier_key: String) -> Dictionary:

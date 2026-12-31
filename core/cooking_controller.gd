@@ -48,9 +48,6 @@ func bind_window(window: CookingWindow) -> void:
 		var old_app_cb := Callable(self, "on_window_apparatus_selected")
 		if _bound_window.has_signal(&"apparatus_selected") and _bound_window.apparatus_selected.is_connected(old_app_cb):
 			_bound_window.apparatus_selected.disconnect(old_app_cb)
-		var old_feed_cb := Callable(self, "on_window_feed_target_mode_changed")
-		if _bound_window.has_signal(&"feed_target_mode_changed") and _bound_window.feed_target_mode_changed.is_connected(old_feed_cb):
-			_bound_window.feed_target_mode_changed.disconnect(old_feed_cb)
 
 	_bound_window = window
 	if _bound_window == null or not is_instance_valid(_bound_window):
@@ -60,18 +57,9 @@ func bind_window(window: CookingWindow) -> void:
 	if _bound_window.has_signal(&"apparatus_selected") and not _bound_window.apparatus_selected.is_connected(app_cb):
 		_bound_window.apparatus_selected.connect(app_cb)
 
-	var feed_cb := Callable(self, "on_window_feed_target_mode_changed")
-	if _bound_window.has_signal(&"feed_target_mode_changed") and not _bound_window.feed_target_mode_changed.is_connected(feed_cb):
-		_bound_window.feed_target_mode_changed.connect(feed_cb)
 
 func on_window_apparatus_selected(apparatus_id: StringName) -> void:
 	set_selected_apparatus(apparatus_id)
-
-func on_window_feed_target_mode_changed(active: bool, dish: DishData) -> void:
-	if active and dish != null:
-		begin_feed_selection(dish)
-	else:
-		cancel_feed_selection()
 
 func bind_pouch(pouch: IngredientPouch) -> void:
 	_pouch = pouch
@@ -514,6 +502,12 @@ func cook_ingredients(
 		return null
 
 	var used_apparatus: CookingApparatusData = apparatus
+	if matched != null and matched.required_apparatus != null:
+		var required_apparatus := matched.required_apparatus
+		if used_apparatus != null and used_apparatus.apparatus_key() != required_apparatus.apparatus_key():
+			_push_notify("%s requires a %s." % [_dish_name(matched), required_apparatus.resolved_display_name()])
+			return null
+		used_apparatus = required_apparatus
 	if used_apparatus == null and matched != null:
 		used_apparatus = matched.required_apparatus
 	elif used_apparatus == null and is_fallback:
@@ -540,7 +534,7 @@ func cook_ingredients(
 	prepared_dishes.append(baked_dish)
 	dishes_changed.emit(prepared_dishes.duplicate())
 	if locked_upgrade:
-		_push_notify("Cooked %s. Feed it to Talax to apply the upgrade and unlock the recipe." % _dish_name(baked_dish))
+		_push_notify("Cooked %s. Use its skill button to apply the upgrade and unlock the recipe." % _dish_name(baked_dish))
 	elif is_fallback and locked_match != null:
 		_push_notify("%s is locked — cooked %s instead!" % [_dish_name(locked_match), _dish_name(baked_dish)])
 	else:
@@ -910,7 +904,7 @@ func cook_and_feed_upgrade(dish: DishData, target: Node) -> bool:
 		return false
 	if not can_apply_dish(dish):
 		return false
-	if target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
+	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
 		return false
 	var prepared_index := _find_prepared_upgrade_index(dish)
 	if prepared_index < 0:
@@ -922,7 +916,7 @@ func _apply_prepared_upgrade_dish(dish: DishData, target: Node) -> bool:
 		return false
 	if not _is_valid_dish_target(dish, target) or not _hero_can_use_recipe(dish) or not can_apply_dish(dish):
 		return false
-	if target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
+	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
 		return false
 	if not _apply_dish_to_target(dish, target):
 		return false
@@ -1000,7 +994,7 @@ func can_apply_upgrade_dish(dish: DishData, target: Node) -> bool:
 		return false
 	if not _is_valid_dish_target(dish, target) or not _hero_can_use_recipe(dish):
 		return false
-	if target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
+	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
 		return false
 	return can_apply_dish(dish) and _find_prepared_upgrade_index(dish) >= 0
 

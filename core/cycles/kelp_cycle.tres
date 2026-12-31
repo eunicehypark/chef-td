@@ -10,6 +10,9 @@
 [ext_resource type="Resource" uid="uid://7pkfdefaftlv" path="res://core/cycles/kelp_choices/driftwood_armory.tres" id="8_tower_draft"]
 [ext_resource type="Resource" uid="uid://dnhlfs8xjp5r2" path="res://core/cycles/kelp_choices/tangled_kelp.tres" id="9_tangled_kelp"]
 [ext_resource type="Resource" uid="uid://ba1wtxfva8d3u" path="res://core/cycles/kelp_choices/tidepool_larder.tres" id="10_tidepool"]
+[ext_resource type="PackedScene" path="res://combat/scenes/soul_wisp.tscn" id="11_wisp"]
+[ext_resource type="PackedScene" path="res://combat/scenes/urchin_bomber.tscn" id="12_bomber"]
+[ext_resource type="PackedScene" path="res://combat/scenes/urchin.tscn" id="13_urchin"]
 
 [resource]
 script = ExtResource("1_cycle")
@@ -17,7 +20,8 @@ id = &"kelp_cycle"
 display_name = "The Kelp Bed"
 theme_summary = "A choking coastal thicket: restless soul mites, tangled paths, and a towering Kelp Monster."
 normal_enemy_scene = ExtResource("2_enemy")
-opening_swarm_scene = ExtResource("3_mites")
+normal_enemy_scenes = Array[PackedScene]([ExtResource("3_mites"), ExtResource("11_wisp"), ExtResource("12_bomber"), ExtResource("13_urchin")])
+soul_mite_scene = ExtResource("3_mites")
 boss_scene = ExtResource("4_boss")
 event_choices = ExtResource("5_events")
 reward_choices = ExtResource("6_rewards")

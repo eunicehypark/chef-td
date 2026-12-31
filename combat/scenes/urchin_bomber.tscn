@@ -1,0 +1,29 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bjjuj1p2msayn" path="res://combat/scenes/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" path="res://combat/tables/unit_stats.gd" id="2_stats"]
+[ext_resource type="Script" path="res://combat/units/enemies/urchin_bomber.gd" id="3_bomber"]
+[ext_resource type="Texture2D" path="res://combat/units/enemies/urchin_bomber-ph.png" id="4_bomber"]
+
+[sub_resource type="Resource" id="UnitStats_urchin_bomber"]
+script = ExtResource("2_stats")
+max_hp = 72
+attack_damage = 24
+attack_range = 340.0
+
+[node name="UrchinBomber" instance=ExtResource("1_enemy")]
+script = ExtResource("3_bomber")
+unit_name = "Urchin Bomber"
+stats = SubResource("UnitStats_urchin_bomber")
+move_speed = 0.0
+contact_damage = 0
+attack_interval = 2.8
+attack_range = 340.0
+use_grid_attack_range = false
+hover_radius = 27.0
+shell_damage = 24
+shell_flight_speed = 420.0
+
+[node name="Sprite2D" parent="Visuals/Body" index="1"]
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("4_bomber")

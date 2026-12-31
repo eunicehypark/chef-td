@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://dqqjley3cyysn"]
+
+[ext_resource type="Texture2D" uid="uid://danchc0wl4p53" path="res://cooking/ingredients/common/spaghetti.png" id="1_7a1q8"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="1_ca1v8"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_7a1q8"]
+
+[sub_resource type="Resource" id="Resource_2dl05"]
+script = ExtResource("1_ca1v8")
+stat_name = &"max_hp"
+operation = 0
+value = 10.0
+metadata/_custom_type_script = "uid://dadb04nqsjqbx"
+
+[resource]
+script = ExtResource("2_7a1q8")
+id = &"spaghetti"
+display_name = "Spaghetti"
+icon = ExtResource("1_7a1q8")
+description = "Perfectly normal al dente spaghetti... Wait, how did we even get this? Actually, maybe it's better if we know less about its origins."
+modifiers = Array[ExtResource("1_ca1v8")]([SubResource("Resource_2dl05")])
+metadata/_custom_type_script = "uid://ebsvintsv5pl"

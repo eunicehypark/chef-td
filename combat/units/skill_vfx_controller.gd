@@ -94,6 +94,29 @@ func animate_directional_rect(center_world: Vector2, direction_world: Vector2, l
 	_hammer_tween.chain().tween_property(_hammer_preview, "modulate:a", 0.0, 0.10)
 	_hammer_tween.chain().tween_callback(hide_directional_rect)
 
+## Briefly marks an impact point with a fading white square.
+func show_hit_square(center_world: Vector2, size: float, duration: float = 0.20) -> void:
+	var scene := get_tree().current_scene as Node2D
+	if scene == null:
+		return
+	var marker := Polygon2D.new()
+	marker.name = "SkillHitMarker"
+	marker.color = Color(1.0, 1.0, 1.0, 0.9)
+	marker.z_as_relative = false
+	marker.z_index = 125
+	var half := maxf(2.0, size) * 0.5
+	marker.polygon = PackedVector2Array([
+		Vector2(-half, -half),
+		Vector2(half, -half),
+		Vector2(half, half),
+		Vector2(-half, half),
+	])
+	scene.add_child(marker)
+	marker.global_position = center_world
+	var tween := marker.create_tween()
+	tween.tween_property(marker, "modulate:a", 0.0, duration).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
+	tween.tween_callback(marker.queue_free)
+
 ## Hides and frees the reusable directional preview.
 func hide_directional_rect() -> void:
 	if _hammer_tween != null and _hammer_tween.is_valid():

@@ -13,9 +13,8 @@ signal trail_updated(state: Dictionary)
 signal ambush_triggered(boss_index: int)
 signal cycle_completed(bosses_defeated: int)
 
-@export var event_weight: float = 0.45
-@export var combat_weight: float = 0.35
-@export var reward_weight: float = 0.20
+@export var event_weight: float = 0.20
+@export var combat_weight: float = 0.80
 
 var _run_state: RunState
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -260,15 +259,9 @@ func roll_next_column() -> ColumnKind:
 		trail_updated.emit(get_state_summary())
 		return ColumnKind.COMBAT
 
-	var total_w := maxf(0.001, event_weight + combat_weight + reward_weight)
+	var total_w := maxf(0.001, event_weight + combat_weight)
 	var pick := _rng.randf() * total_w
-	var chosen := ColumnKind.EVENT
-	if pick < event_weight:
-		chosen = ColumnKind.EVENT
-	elif pick < event_weight + combat_weight:
-		chosen = ColumnKind.COMBAT
-	else:
-		chosen = ColumnKind.REWARD
+	var chosen := ColumnKind.EVENT if pick < event_weight else ColumnKind.COMBAT
 
 	_run_state.active_column_kind = chosen
 	trail_updated.emit(get_state_summary())

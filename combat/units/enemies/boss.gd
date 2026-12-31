@@ -16,8 +16,8 @@ signal boss_skill_cast(skill: SkillData)
 @export var boss_scale: float = 1.5
 @export var boss_tier: EnemyTier = EnemyTier.BOSS
 @export var boss_basic_projectile_scene: PackedScene
-@export var boss_skill_pool: Array[SkillData] = []
-@export var boss_skills: Array[SkillData] = []
+@export var boss_skill_pool: Array[AbilityData] = []
+@export var boss_skills: Array[AbilityData] = []
 
 ## how much damage ramps based on attacks done. damage calculation = base * (1 + ramping_factor * total_projectiles)
 @export var ramping_factor: float = 0.05
@@ -102,14 +102,15 @@ func _update_add_protection_sheen() -> void:
 func take_damage(
 	amount: int,
 	damage_type: UnitStats.DamageType = UnitStats.DamageType.PHYSICAL,
-	ignore_add_protection: bool = false
+	ignore_add_protection: bool = false,
+	source: Unit = null
 ) -> void:
 	if is_damage_shielded() and not ignore_add_protection:
 		if _blocked_hit_message_cooldown <= 0.0:
 			show_floating_message("Kill all other enemies first!", Color(1.0, 1.0, 1.0, 1.0))
 			_blocked_hit_message_cooldown = 0.45
 		return
-	super.take_damage(amount, damage_type, ignore_add_protection)
+	super.take_damage(amount, damage_type, ignore_add_protection, source)
 
 func _sync_boss_resource() -> void:
 	if stats != null:
@@ -121,7 +122,8 @@ func _sync_boss_resource() -> void:
 ## Executes a random ready boss skill and emits it for HUD/control hooks.
 func _cast_random_boss_skill() -> void:
 	var candidates: Array[SkillData] = []
-	for skill in boss_skills:
+	for ability in boss_skills:
+		var skill := ability as SkillData
 		if skill != null:
 			candidates.append(skill)
 	if candidates.is_empty():

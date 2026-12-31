@@ -31,6 +31,8 @@ enum ApplicationScope { UNIT, RUN }
 @export var application_rule: DishApplicationRule
 ## Skill improved by this dish. Empty for ordinary dishes.
 @export var upgrade_skill_id: StringName = &""
+## Allows this skill-upgrade dish to be applied repeatedly, adding its effect stacks each time.
+@export var upgrade_stackable: bool = false
 ## Player-facing explanation shown on the upgraded skill's inspection tooltip.
 @export_multiline var upgrade_effect_description: String = ""
 @export var notes: String = ""

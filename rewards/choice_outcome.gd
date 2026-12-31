@@ -33,6 +33,7 @@ enum Action {
 @export var ingredient_drops: Array[IngredientData] = []
 @export var ingredient_drop_count: int = 1
 @export var apparatus_charge_grants: Dictionary = {}
+@export var apparatus_charge_grant_ranges: Dictionary = {}
 @export var recipe_unlocks: Array[DishData] = []
 
 # Weighted drop tables & draft rolls
@@ -81,6 +82,7 @@ func has_drops() -> bool:
 		or not tower_grants.is_empty()
 		or not ingredient_drops.is_empty()
 		or not apparatus_charge_grants.is_empty()
+		or not apparatus_charge_grant_ranges.is_empty()
 		or not recipe_unlocks.is_empty()
 		or ingredient_drop_table != null
 		or tower_drop_table != null

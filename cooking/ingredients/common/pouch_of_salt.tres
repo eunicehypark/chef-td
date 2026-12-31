@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Texture2D" path="res://cooking/ingredients/common/salt_pouch_placeholder.svg" id="1_icon"]
+[ext_resource type="Script" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+
+[resource]
+script = ExtResource("2_ingredient")
+id = &"pouch_of_salt"
+display_name = "Pouch of Salt"
+icon = ExtResource("1_icon")
+description = "A small pouch of salt for curing food."

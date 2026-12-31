@@ -130,6 +130,13 @@ func set_hp(current_hp: int) -> void:
 	if hp_label != null:
 		hp_label.text = "HP: %d / %d" % [roundi(value), roundi(resolved_max)]
 
+func set_hp_color(color: Color) -> void:
+	var fill_style := get_theme_stylebox(&"fill").duplicate() as StyleBoxFlat
+	if fill_style == null:
+		return
+	fill_style.bg_color = color
+	add_theme_stylebox_override(&"fill", fill_style)
+
 func setup_shield(shield_amount: float, max_shield: float = 0.0) -> void:
 	if shield_bar == null or not is_instance_valid(shield_bar):
 		_create_shield_bar()

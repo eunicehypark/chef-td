@@ -8,6 +8,7 @@ signal dish_fed(dish: DishData, target: Node)
 @export var drop_zone: BoardDropZone
 @export var cooking_controller: CookingController
 @export var cooking_window: CookingWindow
+@export var feed_inventory_window: FeedInventoryWindow
 @export var tower_inventory_window: CanvasLayer
 @export var skill_bar: SkillBar
 @export var snap_threshold_px: float = 72.0
@@ -20,7 +21,7 @@ var _armed_index: int = -1
 var _moving_row: int = -1
 var _moving_data: TowerData = null
 
-var _reopen_cooking_on_feed_end: bool = false
+var _reopen_feed_inventory_on_feed_end: bool = false
 var _reopen_tower_inventory_on_end: bool = false
 var _active_dish_eat_animations: int = 0
 
@@ -38,7 +39,8 @@ func bind(
 	cooking_win: CookingWindow = null,
 	tower_win: CanvasLayer = null,
 	drop_zone_ref: BoardDropZone = null,
-	notify: Callable = Callable()
+	notify: Callable = Callable(),
+	feed_window: FeedInventoryWindow = null
 ) -> void:
 	_run_state = run_state
 	if board_ref != null:
@@ -52,6 +54,8 @@ func bind(
 		cooking_window = cooking_win
 	if tower_win != null:
 		tower_inventory_window = tower_win
+	if feed_window != null:
+		feed_inventory_window = feed_window
 	if drop_zone_ref != null:
 		drop_zone = drop_zone_ref
 	_notify = notify
@@ -74,6 +78,8 @@ func bind(
 			cooking_controller.dish_fed.connect(_on_dish_fed)
 		if not cooking_controller.feed_mode_changed.is_connected(_on_feed_mode_changed):
 			cooking_controller.feed_mode_changed.connect(_on_feed_mode_changed)
+	if feed_inventory_window != null and cooking_controller != null:
+		feed_inventory_window.setup(cooking_controller)
 
 	if tower_inventory_window != null:
 		if tower_inventory_window.has_method("setup"):
@@ -81,9 +87,6 @@ func bind(
 		var place_cb := Callable(self, "_on_tower_place_requested")
 		if tower_inventory_window.has_signal(&"place_requested") and not tower_inventory_window.is_connected(&"place_requested", place_cb):
 			tower_inventory_window.connect(&"place_requested", place_cb)
-		var feed_cb := Callable(self, "_on_feed_target_mode_changed")
-		if tower_inventory_window.has_signal(&"feed_target_mode_changed") and not tower_inventory_window.is_connected(&"feed_target_mode_changed", feed_cb):
-			tower_inventory_window.connect(&"feed_target_mode_changed", feed_cb)
 
 func sync_skills_from_hero(hero: Node) -> void:
 	if skill_bar == null or hero == null or not is_instance_valid(hero):
@@ -154,7 +157,7 @@ func enter_setup_phase() -> void:
 		_run_state.set_phase("Prep")
 
 func exit_setup_phase() -> void:
-	_reopen_cooking_on_feed_end = false
+	_reopen_feed_inventory_on_feed_end = false
 	_reopen_tower_inventory_on_end = false
 	if cooking_controller != null and cooking_controller.is_feeding:
 		cooking_controller.cancel_feed_selection()
@@ -213,17 +216,19 @@ func _maybe_reopen_tower_inventory() -> void:
 		return
 	_open_overlay(tower_inventory_window)
 
-func _maybe_reopen_cooking_window() -> void:
-	if not _reopen_cooking_on_feed_end:
+func _maybe_reopen_feed_inventory_window() -> void:
+	if not _reopen_feed_inventory_on_feed_end:
 		return
 	if _active_dish_eat_animations > 0:
 		return
-	_reopen_cooking_on_feed_end = false
+	_reopen_feed_inventory_on_feed_end = false
 	if board == null or board.game_over or board.phase != Board.Phase.SETUP:
+		return
+	if feed_inventory_window != null and feed_inventory_window.visible:
 		return
 	if is_interacting():
 		return
-	_open_overlay(cooking_window)
+	_open_overlay(feed_inventory_window)
 
 func _cancel_feed_mode() -> void:
 	var was_feeding := cooking_controller != null and cooking_controller.is_feeding
@@ -234,7 +239,7 @@ func _cancel_feed_mode() -> void:
 	if _notify.is_valid():
 		_notify.call("Feed mode canceled")
 	if not was_feeding:
-		_maybe_reopen_cooking_window()
+		_maybe_reopen_feed_inventory_window()
 
 func handle_unhandled_input(event: InputEvent) -> bool:
 	if board == null or board.game_over or board.phase != Board.Phase.SETUP:
@@ -250,7 +255,7 @@ func handle_unhandled_input(event: InputEvent) -> bool:
 				_cancel_feed_mode()
 				return true
 		elif event.is_action_pressed("ui_cancel"):
-			cancel_feed_and_close_cooking_window()
+			cancel_feed_and_close_feeder()
 			return true
 		return true
 
@@ -320,12 +325,12 @@ func toggle_cooking_window() -> void:
 		_close_other_overlays(cooking_window)
 		cooking_window.open_window()
 
-func cancel_feed_and_close_cooking_window() -> void:
+func cancel_feed_and_close_feeder() -> void:
+	_reopen_feed_inventory_on_feed_end = false
 	if cooking_controller != null and cooking_controller.is_feeding:
 		cooking_controller.cancel_feed_selection()
-	_reopen_cooking_on_feed_end = false
-	if cooking_window != null and cooking_window.visible:
-		cooking_window.close_window()
+	if feed_inventory_window != null and feed_inventory_window.visible:
+		feed_inventory_window.close_window()
 
 func toggle_tower_window() -> void:
 	if tower_inventory_window == null:
@@ -345,6 +350,14 @@ func toggle_tower_window() -> void:
 		else:
 			tower_inventory_window.visible = true
 
+func toggle_feed_window() -> void:
+	if feed_inventory_window == null or board == null or board.game_over or board.phase != Board.Phase.SETUP:
+		return
+	if feed_inventory_window.visible:
+		feed_inventory_window.close_window()
+	else:
+		_open_overlay(feed_inventory_window)
+
 func refresh_tower_inventory() -> void:
 	if tower_inventory_window != null and tower_inventory_window.has_method("refresh"):
 		tower_inventory_window.call("refresh")
@@ -357,6 +370,8 @@ func _close_other_overlays(keep: CanvasLayer) -> void:
 			tower_inventory_window.call("close_window")
 		else:
 			tower_inventory_window.visible = false
+	if feed_inventory_window != null and feed_inventory_window != keep:
+		feed_inventory_window.close_window()
 
 func _begin_move(row: int) -> void:
 	var tower := board.get_lane_tower(row)
@@ -405,23 +420,15 @@ func _on_passive_toggled(slot: int, skill: SkillData, enabled: bool) -> void:
 		_notify.call("%s: %s" % [skill.display_name, "ON" if enabled else "OFF"])
 	passive_toggled.emit(slot, skill, enabled)
 
-func _on_feed_target_mode_changed(active: bool, _dish: DishData) -> void:
+func _on_feed_mode_changed(active: bool, _dish: DishData) -> void:
 	if active:
-		_reopen_cooking_on_feed_end = true
+		_reopen_feed_inventory_on_feed_end = true
 		_reopen_tower_inventory_on_end = false
 		clear_interaction()
 	else:
 		if board != null and board.has_method("clear_feed_ghost"):
 			board.clear_feed_ghost()
-		_maybe_reopen_cooking_window()
-
-func _on_feed_mode_changed(active: bool, _dish: DishData) -> void:
-	if active:
-		_reopen_cooking_on_feed_end = true
-	else:
-		if board != null and board.has_method("clear_feed_ghost"):
-			board.clear_feed_ghost()
-		call_deferred("_maybe_reopen_cooking_window")
+		call_deferred("_maybe_reopen_feed_inventory_window")
 
 func _on_dish_fed(dish: DishData, target: Node) -> void:
 	dish_fed.emit(dish, target)
@@ -476,4 +483,4 @@ func _finish_dish_eat_animation(dish: DishData, target: Node2D) -> void:
 		if not cooking_controller.complete_unit_dish_feed(dish, target) and is_instance_valid(target):
 			target.show_floating_message("Dish could not be applied", Color(1.0, 0.45, 0.35, 1.0))
 	_active_dish_eat_animations = maxi(0, _active_dish_eat_animations - 1)
-	_maybe_reopen_cooking_window()
+	_maybe_reopen_feed_inventory_window()

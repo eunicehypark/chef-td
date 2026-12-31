@@ -24,9 +24,8 @@ signal objective_spawned(objective: Unit, wave_type: WaveType)
 @export var final_boss_scene: PackedScene
 
 @export var enemies_per_wave: int = 6
-@export_range(1, 5, 1) var soul_mite_groups_on_first_wave: int = 2
-@export_range(3, 4, 1) var soul_mite_min_group_size: int = 3
-@export_range(3, 4, 1) var soul_mite_max_group_size: int = 4
+@export_range(3, 5, 1) var soul_mite_min_group_size: int = 3
+@export_range(3, 5, 1) var soul_mite_max_group_size: int = 5
 @export var soul_mite_group_radius: float = 26.0
 @export var spawn_inset_x: float = 0.0
 @export var final_wave: int = 30
@@ -34,7 +33,7 @@ signal objective_spawned(objective: Unit, wave_type: WaveType)
 ## Additional wave numbers that always spawn the configured boss objective.
 @export var forced_boss_waves: PackedInt32Array = PackedInt32Array()
 @export_range(0.0, 1.0, 0.01) var elite_chance: float = 0.10
-@export var camp_on_even_waves: bool = true
+@export_range(0.0, 1.0, 0.01) var camp_chance: float = 0.10
 
 var wave: int = 0
 var current_wave_type: WaveType = WaveType.BASIC
@@ -48,8 +47,6 @@ var pending_elite_chance_bonus: float = 0.0
 var pending_wave_type_override: int = -1
 var active_wave_multiplier: float = 1.0
 var active_hp_scale: float = 1.0
-var _soul_mite_group_spawns: bool = false
-var _mite_ring_rotation: int = 0
 var _tutorial_next_batches: Array[Dictionary] = []
 var _tutorial_active_batches: Array[Dictionary] = []
 var _tutorial_hold_wave_clear: bool = false
@@ -109,7 +106,7 @@ func resolve_wave_type(wave_num: int) -> WaveType:
 	if randf() < effective_elite_chance:
 		return WaveType.ELITE
 
-	if camp_on_even_waves and wave_num % 2 == 0:
+	if randf() < clampf(camp_chance, 0.0, 1.0):
 		return WaveType.CAMP
 	return WaveType.BASIC
 
@@ -135,18 +132,10 @@ func start_wave() -> int:
 	_tutorial_next_batches.clear()
 	_tutorial_hold_wave_clear = false
 	if has_tutorial_batches:
-		_soul_mite_group_spawns = false
 		remaining_to_spawn = 0
 		_tutorial_hold_wave_clear = _tutorial_active_batches.size() > 1
 	else:
-		var opening_swarm := active_cycle.opening_swarm_scene if active_cycle != null and active_cycle.opening_swarm_scene != null else soul_mite_scene
-		_soul_mite_group_spawns = wave == 1 and opening_swarm != null and opening_swarm.can_instantiate()
-		_mite_ring_rotation = 0
-		if _soul_mite_group_spawns:
-			# A spawn count means "pack count" for the opening Soul Mite wave.
-			remaining_to_spawn = maxi(1, soul_mite_groups_on_first_wave)
-		else:
-			remaining_to_spawn = maxi(1, int(round(float(base_count) * active_wave_multiplier)))
+		remaining_to_spawn = maxi(1, int(round(float(base_count) * active_wave_multiplier)))
 
 	_clear_objective()
 	if _wave_uses_objective(current_wave_type):
@@ -173,7 +162,6 @@ func stop_wave(clear_counts: bool = true) -> void:
 	if clear_counts:
 		remaining_to_spawn = 0
 		active_enemies = 0
-		_soul_mite_group_spawns = false
 		_tutorial_active_batches.clear()
 		_tutorial_hold_wave_clear = false
 		_clear_objective()
@@ -230,12 +218,13 @@ func _spawn_objective(wave_type: WaveType) -> void:
 			if inst != null:
 				inst.queue_free()
 			return
-		unit.global_position = _get_fallback_objective_pos()
+		var objective_position := _get_fallback_objective_pos()
 		if not unit.is_in_group(&"wave_objective"):
 			unit.add_to_group(&"wave_objective")
 		if unit.has_signal(&"unit_died") and not unit.unit_died.is_connected(on_died):
 			unit.unit_died.connect(on_died, CONNECT_ONE_SHOT)
 		host.add_child(unit)
+		unit.global_position = objective_position
 
 	active_objective = unit
 	if active_objective != null:
@@ -290,16 +279,23 @@ func _pick_enemy_scene() -> PackedScene:
 		return themed_elite
 	if (current_wave_type == WaveType.BOSS or current_wave_type == WaveType.FINAL_BOSS) and themed_elite != null and randf() < 0.25:
 		return themed_elite
+	if current_wave_type == WaveType.BASIC and active_cycle != null:
+		var candidates: Array[PackedScene] = []
+		for candidate in active_cycle.normal_enemy_scenes:
+			if candidate != null and candidate.can_instantiate():
+				candidates.append(candidate)
+		if not candidates.is_empty():
+			return candidates[randi_range(0, candidates.size() - 1)]
 	return normal_scene
 
 func _spawn_one() -> void:
-	if _soul_mite_group_spawns:
-		_spawn_soul_mite_group()
-		remaining_to_spawn = max(0, remaining_to_spawn - 1)
-		return
-
 	var scene_to_use := _pick_enemy_scene()
 	if scene_to_use == null or not scene_to_use.can_instantiate():
+		remaining_to_spawn = max(0, remaining_to_spawn - 1)
+		return
+	var mite_scene := active_cycle.soul_mite_scene if active_cycle != null and active_cycle.soul_mite_scene != null else soul_mite_scene
+	if mite_scene != null and scene_to_use == mite_scene:
+		_spawn_soul_mite_group(scene_to_use)
 		remaining_to_spawn = max(0, remaining_to_spawn - 1)
 		return
 	if board == null or board.units_container == null or remaining_to_spawn <= 0:
@@ -309,29 +305,31 @@ func _spawn_one() -> void:
 	_spawn_enemy(scene_to_use, lane)
 	remaining_to_spawn -= 1
 
-## Spawns one 3-4 mite pack. Its members occupy distinct, evenly spaced lanes;
-## their small horizontal offsets make the pack read as a ring at the spawn edge.
-func _spawn_soul_mite_group() -> void:
-	var mite_scene := active_cycle.opening_swarm_scene if active_cycle != null and active_cycle.opening_swarm_scene != null else soul_mite_scene
+## Spawns one 3-5 mite pack across shuffled lanes near the spawn edge.
+func _spawn_soul_mite_group(mite_scene: PackedScene = null) -> void:
+	if mite_scene == null:
+		mite_scene = active_cycle.soul_mite_scene if active_cycle != null and active_cycle.soul_mite_scene != null else soul_mite_scene
 	if board == null or board.units_container == null or mite_scene == null:
 		return
 	var pack_size := randi_range(soul_mite_min_group_size, soul_mite_max_group_size)
-	pack_size = clampi(pack_size, 3, mini(4, maxi(3, board.rows)))
+	pack_size = clampi(pack_size, 3, 5)
 	var lanes := _get_mite_ring_lanes(pack_size)
 	for index in lanes.size():
 		var angle := -PI * 0.75 + TAU * float(index) / float(lanes.size())
 		_spawn_enemy(mite_scene, lanes[index], cos(angle) * soul_mite_group_radius)
-	_mite_ring_rotation = (_mite_ring_rotation + 1) % maxi(1, board.rows)
 
 func _get_mite_ring_lanes(pack_size: int) -> Array[int]:
-	var base_lanes: Array[int] = []
-	if pack_size == 3:
-		base_lanes.append_array([0, 2, 4])
-	else:
-		base_lanes.append_array([0, 1, 3, 4])
 	var lanes: Array[int] = []
-	for base_lane in base_lanes:
-		lanes.append(posmod(base_lane + _mite_ring_rotation, maxi(1, board.rows)))
+	var row_count := maxi(1, board.rows)
+	while lanes.size() < pack_size:
+		var candidates: Array[int] = []
+		for row in row_count:
+			candidates.append(row)
+		candidates.shuffle()
+		for candidate in candidates:
+			lanes.append(candidate)
+			if lanes.size() >= pack_size:
+				break
 	return lanes
 
 func _spawn_enemy(
@@ -363,7 +361,7 @@ func _spawn_enemy(
 	var max_x: float = board.global_position.x + float(board.cols) * board.cell_size.x - board.cell_size.x * 0.5
 	var spawn_x: float = clampf(lane_center.x + spawn_inset_x + horizontal_offset, min_x, max_x)
 	var spawn_y: float = lane_center.y
-	enemy.global_position = Vector2(spawn_x, spawn_y)
+	var spawn_position := Vector2(spawn_x, spawn_y)
 
 	if not enemy.is_in_group(&"enemies"):
 		enemy.add_to_group(&"enemies")
@@ -389,6 +387,8 @@ func _spawn_enemy(
 			_apply_boss_scale(enemy, 1.75)
 
 	board.units_container.add_child(enemy)
+	# Set world position after parenting; the unit container has its own transform.
+	enemy.global_position = spawn_position
 
 	if active_hp_scale > 1.0:
 		_apply_wave_hp_scale(enemy, active_hp_scale)

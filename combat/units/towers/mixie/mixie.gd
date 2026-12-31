@@ -4,7 +4,6 @@ extends Tower
 const CHAIN_LIGHTNING_HITS := 5
 
 @export_range(0.0, 120.0, 1.0) var punch_knockback_px: float = 24.0
-@export_range(0.0, 1.0, 0.01) var lightning_repeat_distance_tolerance: float = 0.35
 @export var tentacle_color: Color = Color(0.40, 0.94, 0.88, 1.0)
 @export var lightning_color: Color = Color(0.53, 0.86, 1.0, 1.0)
 
@@ -19,23 +18,28 @@ func _ready() -> void:
 	_try_full_resource_attack(unit_resource, stats.max_resource if stats != null else 0.0)
 
 func _on_resource_changed(current: float, maximum: float, _resource_name: String) -> void:
-	if active_combat:
-		_try_full_resource_attack(current, maximum)
+	_try_full_resource_attack(current, maximum)
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	if active_combat and stats != null and unit_resource >= stats.max_resource - 0.001:
+	if stats != null and unit_resource >= stats.max_resource - 0.001:
 		_try_full_resource_attack(unit_resource, stats.max_resource)
 
 func _try_full_resource_attack(current: float, maximum: float) -> void:
-	if _full_resource_attack_active or not active_combat or maximum <= 0.0:
+	if _full_resource_attack_active or maximum <= 0.0:
 		return
 	if current < maximum - 0.001:
+		return
+	var active_board := resolve_board()
+	if active_board != null:
+		if active_board.phase != Board.Phase.COMBAT:
+			return
+	elif not active_combat:
 		return
 	if not _has_live_enemies():
 		return
 	_full_resource_attack_active = true
-	if not spend_resource(maximum):
+	if not spend_resource(minf(unit_resource, maximum)):
 		_full_resource_attack_active = false
 		return
 	_perform_chain_lightning()
@@ -51,12 +55,49 @@ func _has_live_enemies() -> bool:
 func play_base_attack_tween(_target: Unit) -> void:
 	pass
 
+## Chooses the first enemy the rightward punch would touch in Mixie's lane.
+func _find_shooter_target() -> Enemy:
+	var board_node := resolve_board()
+	var origin := muzzle.global_position if muzzle != null else global_position
+	var tower_row := int(get_meta(&"lane_row")) if has_meta(&"lane_row") else -1
+	var attack_reach := maxf(stats.attack_range if stats != null else 1000.0, lane_height)
+	var first_contact: Enemy = null
+	var first_contact_distance := INF
+
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var enemy := node as Enemy
+		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or enemy.is_downed or enemy.hp <= 0.0:
+			continue
+		if board_node != null and tower_row >= 0:
+			if enemy.get_grid_cell(board_node).y != tower_row:
+				continue
+		elif absf(enemy.global_position.y - origin.y) > lane_height * 0.5:
+			continue
+
+		var contact_distance := enemy.global_position.x - origin.x - _enemy_half_width(enemy)
+		if contact_distance < 0.0 or contact_distance > attack_reach:
+			continue
+		if contact_distance < first_contact_distance:
+			first_contact_distance = contact_distance
+			first_contact = enemy
+	return first_contact
+
+func _enemy_half_width(enemy: Enemy) -> float:
+	var hurtbox_shape := enemy.get_node_or_null("HurtboxArea/CollisionShape2D") as CollisionShape2D
+	if hurtbox_shape != null and hurtbox_shape.shape is RectangleShape2D:
+		return (hurtbox_shape.shape as RectangleShape2D).size.x * 0.5
+	if hurtbox_shape != null and hurtbox_shape.shape is CircleShape2D:
+		return (hurtbox_shape.shape as CircleShape2D).radius
+	if hurtbox_shape != null and hurtbox_shape.shape is CapsuleShape2D:
+		return (hurtbox_shape.shape as CapsuleShape2D).radius
+	return maxf(12.0, enemy.hover_radius * 0.5)
+
 func _execute_tower_shot_override(damage: int, _damage_type: UnitStats.DamageType) -> bool:
 	var target := _find_shooter_target()
 	if target == null or not is_instance_valid(target):
 		return true
 	_spawn_tentacle_punch(target)
-	target.take_damage(damage, UnitStats.DamageType.PHYSICAL)
+	target.take_damage_from(self, damage, UnitStats.DamageType.PHYSICAL, true)
 	if target is Enemy and is_instance_valid(target) and target.hp > 0.0:
 		var enemy := target as Enemy
 		enemy.global_position.x += punch_knockback_px
@@ -76,16 +117,16 @@ func _perform_chain_lightning() -> void:
 			break
 		var target_position := target.global_position
 		_spawn_lightning_arc(previous_position, target_position)
-		target.take_damage(damage, damage_type)
+		target.take_damage_from(self, damage, damage_type, false)
 		already_hit[target.get_instance_id()] = true
 		previous_position = target_position
 	show_floating_message("Chain Lightning!", lightning_color)
 
 func _select_chain_target(origin: Vector2, already_hit: Dictionary) -> Enemy:
-	var nearest: Enemy = null
-	var nearest_distance := INF
 	var nearest_unhit: Enemy = null
 	var nearest_unhit_distance := INF
+	var nearest_live: Enemy = null
+	var nearest_live_distance := INF
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var enemy := node as Enemy
 		if enemy == null or not is_instance_valid(enemy) or not enemy.is_inside_tree() or enemy.is_queued_for_deletion():
@@ -93,19 +134,13 @@ func _select_chain_target(origin: Vector2, already_hit: Dictionary) -> Enemy:
 		if enemy.is_downed or enemy.hp <= 0.0:
 			continue
 		var distance := origin.distance_to(enemy.global_position)
-		if distance < nearest_distance:
-			nearest_distance = distance
-			nearest = enemy
+		if distance < nearest_live_distance:
+			nearest_live_distance = distance
+			nearest_live = enemy
 		if not already_hit.has(enemy.get_instance_id()) and distance < nearest_unhit_distance:
 			nearest_unhit_distance = distance
 			nearest_unhit = enemy
-	if nearest == null:
-		return null
-	if nearest_unhit != null:
-		var tolerance := maxf(48.0, nearest_distance * lightning_repeat_distance_tolerance)
-		if nearest_unhit_distance <= nearest_distance + tolerance:
-			return nearest_unhit
-	return nearest
+	return nearest_unhit if nearest_unhit != null else nearest_live
 
 func _spawn_tentacle_punch(target: Unit) -> void:
 	if target == null or not is_instance_valid(target):

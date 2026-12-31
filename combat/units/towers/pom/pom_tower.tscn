@@ -17,7 +17,7 @@ pom_attack_interval = 1.0
 unit_name = "Pom"
 
 [node name="Sprite2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="0" unique_id=1760484994]
-scale = Vector2(0.2, 0.2)
+scale = Vector2(1, 1)
 texture = ExtResource("4_hhsc4")
 flip_h = true
 

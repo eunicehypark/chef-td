@@ -80,6 +80,13 @@ var _range_indicator: _UnitRangeIndicator = null
 var _damage_numbers: DamageNumbers = null
 var _base_attack_tween: Tween = null
 var _osmosis_shield_visual: Line2D = null
+var _damage_flash_tween: Tween = null
+var _damage_recoil_tween: Tween = null
+var _damage_recoil_base_position: Vector2 = Vector2.ZERO
+var _damage_flash_items: Array[CanvasItem] = []
+var _damage_flash_original_materials: Array[Material] = []
+var _damage_flash_materials: Array[ShaderMaterial] = []
+var _damage_flash_shader: Shader
 
 func _enter_tree() -> void:
 	add_to_group(&"units")
@@ -89,6 +96,8 @@ func _ready() -> void:
 	_init_stats()
 	hp = float(stats.max_hp)
 	unit_resource = float(stats.get_clamped_start_resource())
+	if health_bar != null and is_in_group(&"enemies"):
+		health_bar.set_hp_color(Color(0.95, 0.12, 0.12, 1.0))
 	_sync_health_bar(true)
 	_sync_attack_area_shape()
 	_sync_range_indicator()
@@ -310,7 +319,8 @@ func set_hp_value(new_hp: float, allow_down: bool = true) -> void:
 func take_damage(
 	amount: int,
 	damage_type: UnitStats.DamageType = UnitStats.DamageType.PHYSICAL,
-	ignore_add_protection: bool = false
+	ignore_add_protection: bool = false,
+	source: Unit = null
 ) -> void:
 	if is_downed or (is_damage_shielded() and not ignore_add_protection):
 		return
@@ -327,8 +337,75 @@ func take_damage(
 	print("[Unit] take_damage ", name, " id=", get_instance_id(), " dmg=", final_damage, " hp=", hp)
 	if final_damage <= 0:
 		return
+	_play_damage_flash()
+	_play_damage_recoil(source)
 	set_hp_value(hp - float(final_damage), true)
 	_spawn_damage_number(float(final_damage), false)
+
+func _play_damage_flash() -> void:
+	if _damage_flash_tween != null and _damage_flash_tween.is_valid():
+		_damage_flash_tween.kill()
+	_restore_damage_flash_materials()
+	var visual := _get_attack_visual()
+	if visual == null:
+		return
+	if _damage_flash_shader == null:
+		_damage_flash_shader = Shader.new()
+		_damage_flash_shader.code = "shader_type canvas_item;\nuniform float flash_amount : hint_range(0.0, 1.0) = 0.0;\nvoid fragment() { COLOR.rgb = mix(COLOR.rgb, vec3(1.0), flash_amount); }"
+	_collect_damage_flash_items(visual)
+	if _damage_flash_items.is_empty():
+		return
+	for index in _damage_flash_items.size():
+		var flash_material := ShaderMaterial.new()
+		flash_material.shader = _damage_flash_shader
+		flash_material.set_shader_parameter("flash_amount", 1.0)
+		_damage_flash_materials.append(flash_material)
+		_damage_flash_items[index].material = flash_material
+	_damage_flash_tween = create_tween()
+	_damage_flash_tween.tween_interval(0.125)
+	for flash_material in _damage_flash_materials:
+		_damage_flash_tween.parallel().tween_property(flash_material, "shader_parameter/flash_amount", 0.0, 0.125)
+	_damage_flash_tween.finished.connect(_restore_damage_flash_materials, CONNECT_ONE_SHOT)
+
+func _play_damage_recoil(source: Unit = null) -> void:
+	var visual := _get_attack_visual()
+	if visual == null:
+		return
+	if _damage_recoil_tween != null and _damage_recoil_tween.is_valid():
+		_damage_recoil_tween.kill()
+		visual.position = _damage_recoil_base_position
+	var push_direction := Vector2.LEFT
+	if source != null and is_instance_valid(source):
+		var away_from_source := global_position - source.global_position
+		if away_from_source.length_squared() > 0.01:
+			push_direction = away_from_source.normalized()
+	_damage_recoil_base_position = visual.position
+	_damage_recoil_tween = create_tween()
+	_damage_recoil_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_damage_recoil_tween.tween_property(visual, "position", _damage_recoil_base_position + push_direction * 5.0, 0.09)
+	_damage_recoil_tween.set_ease(Tween.EASE_OUT)
+	_damage_recoil_tween.tween_property(visual, "position", _damage_recoil_base_position, 0.16)
+
+func _collect_damage_flash_items(node: Node) -> void:
+	if node is CanvasItem:
+		var canvas_item := node as CanvasItem
+		_damage_flash_items.append(canvas_item)
+		_damage_flash_original_materials.append(canvas_item.material)
+	for child in node.get_children():
+		_collect_damage_flash_items(child)
+
+func _restore_damage_flash_materials() -> void:
+	for index in mini(_damage_flash_items.size(), _damage_flash_original_materials.size()):
+		var item := _damage_flash_items[index]
+		if is_instance_valid(item):
+			item.material = _damage_flash_original_materials[index]
+	_damage_flash_items.clear()
+	_damage_flash_original_materials.clear()
+	_damage_flash_materials.clear()
+
+## Applies damage with source and attack-style metadata for reactive enemy defenses.
+func take_damage_from(_source: Unit, amount: int, damage_type: UnitStats.DamageType = UnitStats.DamageType.PHYSICAL, _is_melee: bool = false) -> void:
+	take_damage(amount, damage_type, false, _source)
 
 ## default method for spending resource.
 func spend_resource(amount: float) -> bool:

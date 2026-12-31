@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" uid="uid://genericboss" path="res://combat/scenes/boss.tscn" id="16_boss"]
 [ext_resource type="PackedScene" path="res://combat/scenes/soul_mite.tscn" id="16_soulmite"]
 [ext_resource type="PackedScene" uid="uid://buudy0vodtlu6" path="res://cooking/cooking_window.tscn" id="17_6626w"]
+[ext_resource type="PackedScene" path="res://ui/feed_inventory_window.tscn" id="18_feed"]
 [ext_resource type="PackedScene" uid="uid://cwjntn1oxfacr" path="res://ui/tower_inventory_window.tscn" id="18_h4ms1"]
 [ext_resource type="PackedScene" uid="uid://mwogebjs35di" path="res://rewards/reward_window.tscn" id="19_a5eqr"]
 [ext_resource type="Script" uid="uid://c3cdgamgo6bhx" path="res://core/combat_controller.gd" id="20_i2u5h"]
@@ -28,7 +29,7 @@
 [ext_resource type="Script" uid="uid://dm1buu0mvnj74" path="res://core/setup_controller.gd" id="26_ka5r3"]
 [ext_resource type="Resource" uid="uid://wiri8g844tia" path="res://core/cycles/kelp_cycle.tres" id="27_kelp_cycle"]
 
-[node name="Main" type="Node2D" unique_id=1647377354 node_paths=PackedStringArray("ui_hud", "board", "board_drop_zone", "arena_layout", "dialogue_stage", "combat_controller", "events_controller", "setup_controller", "trail_controller", "cooking_window", "cooking_controller", "tower_inventory_window", "reward_window", "victory_layer", "victory_retry_button")]
+[node name="Main" type="Node2D" unique_id=1647377354 node_paths=PackedStringArray("ui_hud", "board", "board_drop_zone", "arena_layout", "dialogue_stage", "combat_controller", "events_controller", "setup_controller", "trail_controller", "cooking_window", "feed_inventory_window", "cooking_controller", "tower_inventory_window", "reward_window", "victory_layer", "victory_retry_button")]
 script = ExtResource("1_slld4")
 ui_hud = NodePath("UILayer/UIHud")
 board = NodePath("Board")
@@ -40,6 +41,7 @@ events_controller = NodePath("EventsController")
 setup_controller = NodePath("SetupController")
 trail_controller = NodePath("TrailController")
 cooking_window = NodePath("CookingWindow")
+feed_inventory_window = NodePath("FeedInventoryWindow")
 cooking_controller = NodePath("CookingController")
 dish_catalog = ExtResource("4_bc33c")
 apparatus_catalog = ExtResource("3_slld4")
@@ -159,6 +161,8 @@ script = ExtResource("8_l1ude")
 metadata/_custom_type_script = "uid://ctj6v7kn52bw1"
 
 [node name="CookingWindow" parent="." unique_id=1768075666 instance=ExtResource("17_6626w")]
+
+[node name="FeedInventoryWindow" parent="." unique_id=1028641135 instance=ExtResource("18_feed")]
 
 [node name="TowerInventoryWindow" parent="." unique_id=2135630749 instance=ExtResource("18_h4ms1")]
 

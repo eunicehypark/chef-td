@@ -18,7 +18,7 @@ content_margin_top = 12.0
 content_margin_right = 14.0
 content_margin_bottom = 12.0
 
-[node name="CookingWindow" type="CanvasLayer" unique_id=1768075666 node_paths=PackedStringArray("close_button", "pouch_row", "apparatus_option", "fire_label", "recipes_list", "cook_button", "feed_button", "tooltip_panel", "tooltip_label", "pot_slots_box", "pot_preview_label", "ingredient_tab_all", "ingredient_tab_common", "ingredient_tab_rare", "ingredient_tab_legendary", "dish_tab_all", "dish_tab_owned", "dish_tab_cookable", "recipe_preview_panel", "recipe_preview_icon", "recipe_preview_name", "recipe_preview_stats", "recipe_preview_ingredients")]
+[node name="CookingWindow" type="CanvasLayer" unique_id=1768075666 node_paths=PackedStringArray("close_button", "pouch_row", "apparatus_option", "fire_label", "recipes_list", "cook_button", "tooltip_panel", "tooltip_label", "pot_slots_box", "pot_preview_label", "ingredient_tab_all", "ingredient_tab_common", "ingredient_tab_rare", "ingredient_tab_legendary", "dish_tab_all", "dish_tab_owned", "dish_tab_cookable", "recipe_preview_panel", "recipe_preview_icon", "recipe_preview_name", "recipe_preview_stats", "recipe_preview_ingredients")]
 layer = 20
 visible = false
 script = ExtResource("1_5n5d3")
@@ -28,7 +28,6 @@ apparatus_option = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterCol
 fire_label = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/VBoxContainer/ChargesLabel")
 recipes_list = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishScroll/DishGridContainer")
 cook_button = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/CookButton")
-feed_button = NodePath("RootMargin/MainPanel/RootVBox/BottomActionsBar/FeedButton")
 status_label = NodePath("RootMargin/MainPanel/RootVBox/ColumnsHBox/CenterColumn/StationPanel/StationVBox/StatusLabel")
 tooltip_panel = NodePath("TooltipPanel")
 tooltip_label = NodePath("TooltipPanel/TooltipMargin/TooltipLabel")
@@ -282,16 +281,6 @@ horizontal_scroll_mode = 0
 [node name="DishGridContainer" type="GridContainer" parent="RootMargin/MainPanel/RootVBox/ColumnsHBox/RightColumn/DishScroll" unique_id=1442269986]
 layout_mode = 2
 size_flags_horizontal = 3
-
-[node name="BottomActionsBar" type="HBoxContainer" parent="RootMargin/MainPanel/RootVBox" unique_id=1888880001]
-layout_mode = 2
-theme_override_constants/separation = 16
-alignment = 1
-
-[node name="FeedButton" type="Button" parent="RootMargin/MainPanel/RootVBox/BottomActionsBar" unique_id=1433749176]
-custom_minimum_size = Vector2(210, 0)
-layout_mode = 2
-text = "FEED SELECTED DISH"
 
 [node name="TooltipPanel" type="PanelContainer" parent="." unique_id=190967974]
 visible = false

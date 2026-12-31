@@ -23,3 +23,6 @@ hover_radius = 22.0
 [node name="CollisionShape2D" parent="HurtboxArea" index="0"]
 shape = SubResource("CircleShape2D_mite_hurtbox")
 
+[node name="Sprite2D" parent="Visuals/Body" index="1"]
+modulate = Color(0.72, 0.82, 1, 1)
+

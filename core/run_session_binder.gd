@@ -115,7 +115,8 @@ static func _bind_events_and_setup(main: MainGame, run_state: RunState, ui_stage
 			main.cooking_window,
 			main.tower_inventory_window,
 			main.board_drop_zone,
-			Callable(main, "_on_cooking_notify")
+			Callable(main, "_on_cooking_notify"),
+			main.feed_inventory_window
 		)
 		_connect_once(main.setup_controller, &"passive_toggled", Callable(main, "_on_setup_passive_toggled"))
 		_connect_once(main.setup_controller, &"dish_fed", Callable(main, "_on_dish_fed"))

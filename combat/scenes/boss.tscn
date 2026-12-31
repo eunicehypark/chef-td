@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" uid="uid://bjjuj1p2msayn" path="res://combat/scenes/enemy.tscn" id="1_ujndj"]
 [ext_resource type="Script" uid="uid://cj44i1jeqnei7" path="res://combat/units/enemies/boss.gd" id="2_mxwnt"]
-[ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="3_bo3rs"]
+[ext_resource type="Script" path="res://combat/units/ability_data.gd" id="3_ability"]
 
 [node name="Boss" unique_id=180853992 instance=ExtResource("1_ujndj")]
 script = ExtResource("2_mxwnt")
@@ -16,8 +16,8 @@ boss_basic_projectile_damage = 50
 boss_scale = 1.5
 boss_tier = 2
 boss_basic_projectile_scene = null
-boss_skill_pool = Array[ExtResource("3_bo3rs")]([])
-boss_skills = Array[ExtResource("3_bo3rs")]([])
+boss_skill_pool = Array[ExtResource("3_ability")]([])
+boss_skills = Array[ExtResource("3_ability")]([])
 ramping_factor = 0.05
 contact_damage = 50
 unit_name = "Boss"

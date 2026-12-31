@@ -58,6 +58,7 @@ var _saved_trail_pulse_valid: bool = false
 var _dialogue_lines: PackedStringArray = PackedStringArray()
 var _dialogue_speakers: PackedStringArray = PackedStringArray()
 var _dialogue_index: int = 0
+var _story_generation: int = 0
 var _dialogue_done: Callable
 var _card_side: StringName = &"right"
 var _next_enable_remaining: float = 0.0
@@ -128,7 +129,9 @@ func allow_control(action: StringName) -> bool:
 		return true
 	match action:
 		&"cook":
-			return _step in [Step.WAIT_COOK_1, Step.PURE_WATER, Step.WAIT_CLOSE_COOK, Step.WAIT_COOK_2, Step.WAIT_TASTELESS_STEW, Step.WAIT_KELP_RECIPE, Step.WAIT_STEW_COOK, Step.WAIT_STEW_SELECT, Step.WAIT_FEED_BUTTON, Step.WAIT_FEED_TARGET]
+			return _step in [Step.WAIT_COOK_1, Step.PURE_WATER, Step.WAIT_CLOSE_COOK, Step.WAIT_COOK_2, Step.WAIT_TASTELESS_STEW, Step.WAIT_KELP_RECIPE, Step.WAIT_STEW_COOK]
+		&"feed":
+			return _step == Step.WAIT_FEED_BUTTON
 		&"tower":
 			return _step in [Step.WAIT_TOWER, Step.WAIT_PEARLY, Step.WAIT_PLACE_PEARLY]
 	return true
@@ -380,13 +383,18 @@ func on_tower_placed(action: StringName) -> void:
 func on_recipe_selected(dish: DishData) -> void:
 	if not _active or dish == null:
 		return
-	if _step == Step.WAIT_KELP_RECIPE and dish.uid == "kelp_stew":
+	if _step == Step.PURE_WATER and dish.uid == "pure_water":
+		_set_highlight(_main.cooking_window.cook_button, &"left")
+	elif _step == Step.WAIT_KELP_RECIPE and dish.uid == "kelp_stew":
 		_step = Step.WAIT_STEW_COOK
 		_kelp_stew_count_before = _prepared_count(dish)
 		_set_highlight(_main.cooking_window.cook_button, &"left")
-	elif _step == Step.WAIT_STEW_SELECT and dish.uid == "kelp_stew":
-		_step = Step.WAIT_FEED_BUTTON
-		_set_highlight(_main.cooking_window.feed_button, &"left")
+
+func on_apparatus_selected(apparatus_id: StringName) -> void:
+	if not _active or _step != Step.PURE_WATER or apparatus_id != &"vial":
+		return
+	if _main != null and _main.cooking_window != null:
+		_set_highlight(_main.cooking_window.get_recipe_button_by_uid("pure_water"), &"right")
 
 func on_feed_mode_changed(active: bool, dish: DishData) -> void:
 	if not _active or _step != Step.WAIT_FEED_BUTTON or not active or dish == null or dish.uid != "kelp_stew":
@@ -588,15 +596,16 @@ func _on_kelp_stew_cooked() -> void:
 	_step = Step.WAIT_STEW_SELECT
 	_show_story(
 		PackedStringArray([
-			"Now the stew is in your inventory. Select it, press Feed, and click Talax.",
+			"The stew is ready. Open Feed, choose the stew, and click Talax.",
 	]),
 	PackedStringArray(["Cory"]),
 	&"left",
-	Callable(self, "_highlight_prepared_stew")
+		Callable(self, "_wait_for_feed_button")
 	)
 
-func _highlight_prepared_stew() -> void:
-	_set_highlight(_main.cooking_window.get_recipe_button_by_uid("kelp_stew"), &"left")
+func _wait_for_feed_button() -> void:
+	_step = Step.WAIT_FEED_BUTTON
+	_set_highlight(_hud_button(&"feed"), &"right")
 
 func _wait_for_tower() -> void:
 	_step = Step.WAIT_TOWER
@@ -629,6 +638,7 @@ func _finish_tutorial() -> void:
 		_main.return_to_start_menu()
 
 func _close_tutorial() -> void:
+	_story_generation += 1
 	_active = false
 	_step = Step.OFF
 	visible = false
@@ -638,13 +648,23 @@ func _close_tutorial() -> void:
 	_set_tutorial_trail_pulse(_saved_trail_pulse_enabled)
 
 func _show_story(lines: PackedStringArray, speakers: PackedStringArray, side: StringName, done: Callable) -> void:
-	_dialogue_lines = lines
-	_dialogue_speakers = speakers
+	_dialogue_lines = PackedStringArray()
+	_dialogue_speakers = PackedStringArray()
 	_dialogue_index = 0
 	_dialogue_done = done
 	_card_side = side
 	_card.visible = true
+	_next_button.disabled = true
 	_set_highlight(null, side)
+	_story_generation += 1
+	_resolve_story(lines, speakers, _story_generation)
+
+func _resolve_story(lines: PackedStringArray, speakers: PackedStringArray, generation: int) -> void:
+	var resolved: Dictionary = await DialogueManagerAdapter.resolve_sequence(lines, speakers, "Cory")
+	if generation != _story_generation or not _active:
+		return
+	_dialogue_lines = resolved.get("lines", PackedStringArray())
+	_dialogue_speakers = resolved.get("speakers", PackedStringArray())
 	_render_line()
 
 func _render_line() -> void:
@@ -786,6 +806,7 @@ func _hud_button(which: StringName) -> Control:
 	match which:
 		&"start": return hud.start_wave_button
 		&"cook": return hud.cook_button
+		&"feed": return hud.feed_button
 		&"tower": return hud.tower_button
 	return null
 

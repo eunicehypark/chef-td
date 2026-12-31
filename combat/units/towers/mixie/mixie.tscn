@@ -7,7 +7,6 @@
 [node name="Tower" unique_id=838536737 instance=ExtResource("1_tower")]
 script = ExtResource("3_script")
 punch_knockback_px = 24.0
-lightning_repeat_distance_tolerance = 0.35
 tentacle_color = Color(0.4, 0.94, 0.88, 1)
 lightning_color = Color(0.53, 0.86, 1, 1)
 

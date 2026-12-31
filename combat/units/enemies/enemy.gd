@@ -28,6 +28,8 @@ signal drops_rolled(enemy: Enemy, drops: Array[IngredientData], world_pos: Vecto
 @export var lane_row: int = 0
 ## Difficulty tier controlling drop rolls and hover metadata.
 @export var tier: EnemyTier = EnemyTier.NORMAL
+## Data-driven abilities available to this enemy; runtime behavior remains enemy-specific.
+@export var abilities: Array[AbilityData] = []
 ## Drop table used to roll [IngredientData] rewards on depletion.
 @export var drop_table: IngredientDropTable
 ## Horizontal/steering movement speed in world pixels per second.
@@ -397,13 +399,13 @@ func _find_attack_target() -> Unit:
 		if _is_live_unit(lane_tower) and is_target_in_attack_range(lane_tower, board_node):
 			return lane_tower
 
-	var center_tower := _get_center_tower(board_node)
-	if center_tower != null and is_target_in_attack_range(center_tower, board_node):
-		return center_tower
-
 	var blocker := _find_lane_blocker(board_node)
 	if blocker != null and is_target_in_attack_range(blocker, board_node):
 		return blocker
+
+	var center_tower := _get_center_tower(board_node)
+	if center_tower != null and is_target_in_attack_range(center_tower, board_node):
+		return center_tower
 
 	if _crystal_state == CrystalApproachState.ATTACK_CRYSTAL:
 		var crystal := _get_live_crystal()

@@ -384,10 +384,9 @@ func preview_skill_vfx(skill: SkillData, target_cell: Vector2i) -> void:
 	if skill.skill_id == &"water_hammer" or skill.behavior_id == &"water_hammer":
 		var active_board := board if board != null else resolve_board() as Board
 		if active_board != null:
-			var center_world := active_board.cell_to_world_center(target_cell) if active_board.is_valid_cell(target_cell) else global_position
-			var direction_world := center_world - global_position
+			var center_world := active_board.cell_to_world_center(target_cell) if active_board.is_valid_cell(target_cell) else global_position + Vector2.RIGHT * active_board.cell_size.x * 1.5
 			var square_size := active_board.cell_size.x * 3.0
-			skill_vfx.show_directional_rect_from_origin(global_position, direction_world, square_size, square_size)
+			skill_vfx.show_directional_rect(center_world, Vector2.RIGHT, square_size, square_size)
 
 func clear_skill_vfx_preview() -> void:
 	if skill_vfx != null:
@@ -470,7 +469,10 @@ func _on_attack_timeout() -> void:
 		get_tree().current_scene.add_child(proj)
 		attacked = true
 	elif target.has_method("take_damage"):
-		target.take_damage(dmg, dmg_type)
+		if target.has_method("take_damage_from"):
+			target.call("take_damage_from", self, dmg, dmg_type, true)
+		else:
+			target.take_damage(dmg, dmg_type)
 		attacked = true
 
 	if attacked:
@@ -665,12 +667,12 @@ func execute_active_skill(skill: SkillData, target_cell: Vector2i, target_board:
 
 		var hit := false
 		match skill.target_shape:
-			SkillData.TargetShape.GLOBAL:
+			AbilityData.TargetShape.GLOBAL:
 				hit = true
-			SkillData.TargetShape.LANE:
+			AbilityData.TargetShape.LANE:
 				var row := _resolve_enemy_row(enemy, active_board)
 				hit = (target_cell.y >= 0 and row == target_cell.y)
-			SkillData.TargetShape.TILE:
+			AbilityData.TargetShape.TILE:
 				if active_board != null and not affected_cells.is_empty():
 					var e_cell := enemy.get_grid_cell(active_board)
 					if e_cell.x >= 0 and e_cell.y >= 0 and affected_cells.has(e_cell):
@@ -704,7 +706,7 @@ func _collect_skill_cells(skill: SkillData, target_cell: Vector2i, active_board:
 	var cells: Dictionary = {}
 	if active_board == null or target_cell.x < 0 or target_cell.y < 0:
 		return cells
-	if skill.target_shape != SkillData.TargetShape.TILE:
+	if skill.target_shape != AbilityData.TargetShape.TILE:
 		return cells
 
 	var r: int = maxi(0, skill.aoe_radius_cells)
@@ -1001,18 +1003,27 @@ func has_dish_upgrade(dish: DishData) -> bool:
 	if dish == null or dish.upgrade_skill_id == &"":
 		return false
 	var key := dish.uid if dish.uid != "" else dish.resource_path
-	return key != "" and bool(applied_dish_upgrade_ids.get(key, false))
+	return key != "" and get_dish_upgrade_count(dish) > 0
+
+func get_dish_upgrade_count(dish: DishData) -> int:
+	if dish == null or dish.upgrade_skill_id == &"":
+		return 0
+	var key := dish.uid if dish.uid != "" else dish.resource_path
+	if key == "":
+		return 0
+	var applied: Variant = applied_dish_upgrade_ids.get(key, 0)
+	return int(applied) if applied is int or applied is float else (1 if bool(applied) else 0)
 
 func apply_dish(dish: DishData) -> void:
 	if dish == null:
 		return
-	if has_dish_upgrade(dish):
+	if has_dish_upgrade(dish) and not dish.upgrade_stackable:
 		return
 	super.apply_dish(dish)
 	if dish.upgrade_skill_id != &"":
 		var key := dish.uid if dish.uid != "" else dish.resource_path
 		if key != "":
-			applied_dish_upgrade_ids[key] = true
+			applied_dish_upgrade_ids[key] = get_dish_upgrade_count(dish) + 1
 
 func clear_run_modifiers(preserve_hp_ratio: bool = false) -> void:
 	_clear_active_skill_buffs()

@@ -335,18 +335,9 @@ func _get_or_create_unlock_button(skill_button: Button, is_passive: bool, slot: 
 	if unlock_button == null:
 		unlock_button = Button.new()
 		unlock_button.name = "UnlockSkillButton"
-		unlock_button.text = ""
-		unlock_button.custom_minimum_size = Vector2(34.0, 18.0)
-		unlock_button.focus_mode = Control.FOCUS_NONE
-		unlock_button.z_index = 10
-		unlock_button.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		unlock_button.anchor_right = 0.5
-		unlock_button.offset_left = 4.0
-		unlock_button.offset_top = -17.0
-		unlock_button.offset_right = -1.0
-		unlock_button.offset_bottom = 1.0
 		unlock_button.pressed.connect(_on_skill_action_button_pressed.bind(is_passive, slot, false))
 		skill_button.add_child(unlock_button)
+	_style_skill_action_button(unlock_button)
 	unlock_button.visible = false
 	return unlock_button
 
@@ -355,19 +346,22 @@ func _get_or_create_upgrade_button(skill_button: Button, is_passive: bool, slot:
 	if upgrade_button == null:
 		upgrade_button = Button.new()
 		upgrade_button.name = "UpgradeDishButton"
-		upgrade_button.custom_minimum_size = Vector2(52.0, 26.0)
-		upgrade_button.focus_mode = Control.FOCUS_NONE
-		upgrade_button.z_index = 10
-		upgrade_button.set_anchors_preset(Control.PRESET_TOP_WIDE)
-		upgrade_button.anchor_left = 0.28
-		upgrade_button.offset_left = 0.0
-		upgrade_button.offset_top = -24.0
-		upgrade_button.offset_right = -2.0
-		upgrade_button.offset_bottom = 2.0
 		upgrade_button.pressed.connect(_on_skill_action_button_pressed.bind(is_passive, slot, true))
 		skill_button.add_child(upgrade_button)
+	_style_skill_action_button(upgrade_button)
 	upgrade_button.visible = false
 	return upgrade_button
+
+func _style_skill_action_button(button: Button) -> void:
+	button.custom_minimum_size = Vector2(52.0, 26.0)
+	button.focus_mode = Control.FOCUS_NONE
+	button.z_index = 10
+	button.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	button.anchor_left = 0.28
+	button.offset_left = 0.0
+	button.offset_top = -24.0
+	button.offset_right = -2.0
+	button.offset_bottom = 2.0
 
 func _on_skill_action_button_pressed(is_passive: bool, slot: int, is_upgrade: bool) -> void:
 	if board == null or board.phase != Board.Phase.SETUP:
@@ -399,6 +393,14 @@ func get_applied_upgrade_for_skill(skill: SkillData) -> DishData:
 		return null
 	return dish if _bound_hero.has_dish_upgrade(dish) else null
 
+func get_applied_upgrade_count_for_skill(skill: SkillData) -> int:
+	var dish := get_applied_upgrade_for_skill(skill)
+	if dish == null or _bound_hero == null or not is_instance_valid(_bound_hero):
+		return 0
+	if _bound_hero.has_method("get_dish_upgrade_count"):
+		return int(_bound_hero.call("get_dish_upgrade_count", dish))
+	return 1
+
 func _can_apply_upgrade_dish(dish: DishData) -> bool:
 	return dish != null and _upgrade_cooking_controller != null and _bound_hero != null and is_instance_valid(_bound_hero) and _upgrade_cooking_controller.can_apply_upgrade_dish(dish, _bound_hero)
 
@@ -413,7 +415,7 @@ func _update_unlock_button(buttons: Array[Button], slot: int, skill: SkillData) 
 	unlock_button.visible = can_unlock
 	unlock_button.disabled = not can_unlock
 	unlock_button.text = ""
-	_set_action_button_cost_icons(unlock_button, [_unlock_ingredient] if _unlock_ingredient != null else [])
+	_set_action_button_ingredient_icon(unlock_button, _unlock_ingredient)
 	unlock_button.tooltip_text = "Consume 1 Pure Water to unlock %s." % skill.display_name if skill != null else ""
 	if can_unlock:
 		var pulse := 0.72 + 0.28 * (sin(Time.get_ticks_msec() * 0.008) + 1.0) * 0.5
@@ -537,6 +539,23 @@ func _set_action_button_dish_icon(button: Button, dish: DishData) -> void:
 	button.expand_icon = true
 	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
+func _set_action_button_ingredient_icon(button: Button, ingredient: IngredientData) -> void:
+	var ingredient_key := ""
+	if ingredient != null:
+		ingredient_key = String(_ingredient_cost_key(ingredient))
+	var signature := "ingredient:%s" % ingredient_key
+	if String(button.get_meta(&"cost_icon_signature", "")) == signature:
+		return
+	button.set_meta(&"cost_icon_signature", signature)
+	for child_name in [&"CostIcons", &"UpgradeArrow"]:
+		var old_child := button.get_node_or_null(NodePath(child_name))
+		if old_child != null:
+			button.remove_child(old_child)
+			old_child.queue_free()
+	button.icon = ingredient.icon if ingredient != null else null
+	button.expand_icon = true
+	button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
 func _ingredient_cost_key(item: IngredientData) -> StringName:
 	if item.id != &"":
 		return item.id
@@ -620,9 +639,18 @@ func set_slot_label(slot_index: int, label_text: String, enabled: bool = true) -
 func _update_board_preview(skill: SkillData, cell: Vector2i) -> void:
 	if board == null or skill == null:
 		return
-	if _skill_key(skill) == &"water_hammer" and board.has_method("set_directional_skill_preview"):
-		var radius := maxi(1, skill.aoe_radius_cells)
-		board.call("set_directional_skill_preview", skill, cell, radius, 2)
+	if _skill_key(skill) == &"water_hammer":
+		var origin_cell := board.get_hero_cell()
+		var hammer_cell := origin_cell + Vector2i(1, 0)
+		if not _is_valid_aim_cell(skill, hammer_cell):
+			board.clear_skill_preview()
+			if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("clear_skill_vfx_preview"):
+				_bound_hero.call("clear_skill_vfx_preview")
+			return
+		board.set_skill_preview(skill, hammer_cell)
+		if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("preview_skill_vfx"):
+			_bound_hero.call("preview_skill_vfx", skill, hammer_cell)
+		return
 	elif _skill_key(skill) == &"water_jet" and board.has_method("set_hero_row_skill_preview"):
 		board.call("set_hero_row_skill_preview")
 	elif _skill_key(skill) == &"water_you_doing" and board.has_method("set_forward_skill_preview"):
@@ -725,10 +753,24 @@ func _unhandled_input(event: InputEvent) -> void:
 			cancel_targeting()
 			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
-			var cell := board.world_to_cell(board.get_global_mouse_position())
-			if board.is_valid_cell(cell):
-				_confirm_cast(cell)
-				get_viewport().set_input_as_handled()
+			var skill := _get_active_skill(targeting_slot)
+			if skill != null and _skill_key(skill) == &"water_hammer":
+				var hammer_cell := board.get_hero_cell() + Vector2i(1, 0)
+				if _is_valid_aim_cell(skill, hammer_cell):
+					_confirm_cast(hammer_cell)
+			else:
+				var cell := board.world_to_cell(board.get_global_mouse_position())
+				if _is_valid_aim_cell(skill, cell):
+					_confirm_cast(cell)
+			get_viewport().set_input_as_handled()
+
+func _is_valid_aim_cell(skill: SkillData, cell: Vector2i) -> bool:
+	if board == null or not board.is_valid_cell(cell):
+		return false
+	if skill == null or _skill_key(skill) != &"water_hammer":
+		return true
+	var origin_cell := board.get_hero_cell()
+	return origin_cell.x >= 0 and cell == origin_cell + Vector2i.RIGHT
 
 ## Exits targeting mode and clears any board skill preview.
 func cancel_targeting() -> void:

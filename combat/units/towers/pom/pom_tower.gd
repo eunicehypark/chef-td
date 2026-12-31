@@ -260,7 +260,7 @@ func perform_global_melee_attack(target_enemy: Unit = null) -> bool:
 	play_base_attack_tween(target)
 	var dmg := _get_pom_melee_damage()
 	var dmg_type := stats.default_damage_type if stats != null else UnitStats.DamageType.PHYSICAL
-	target.take_damage(dmg, dmg_type)
+	target.take_damage_from(self, dmg, dmg_type, true)
 	return true
 
 func _is_any_enemy_in_shrimp_range() -> bool:

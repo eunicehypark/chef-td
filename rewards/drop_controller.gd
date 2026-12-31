@@ -157,9 +157,19 @@ func grant_choice_drops(outcome: ChoiceOutcome, source_label: String = "Event") 
 		if _add_ingredient(ing, qty):
 			summary.append("+%d %s" % [qty, _ingredient_label(ing)])
 
-	if not outcome.apparatus_charge_grants.is_empty() and apparatus_pouch != null:
-		for key in outcome.apparatus_charge_grants.keys():
-			var amount: int = int(outcome.apparatus_charge_grants[key])
+	var apparatus_grants := outcome.apparatus_charge_grants.duplicate()
+	for key in outcome.apparatus_charge_grant_ranges.keys():
+		var bounds: Variant = outcome.apparatus_charge_grant_ranges[key]
+		if bounds is Vector2i:
+			var range_bounds: Vector2i = bounds
+			apparatus_grants[key] = _rng.randi_range(mini(range_bounds.x, range_bounds.y), maxi(range_bounds.x, range_bounds.y))
+		elif bounds is Array and bounds.size() >= 2:
+			var min_charges := int(bounds[0])
+			var max_charges := int(bounds[1])
+			apparatus_grants[key] = _rng.randi_range(mini(min_charges, max_charges), maxi(min_charges, max_charges))
+	if not apparatus_grants.is_empty() and apparatus_pouch != null:
+		for key in apparatus_grants.keys():
+			var amount: int = int(apparatus_grants[key])
 			if amount == 0:
 				continue
 			var app_data := _resolve_apparatus_data(key)

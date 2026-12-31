@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="DishData" format=3 uid="uid://pmwds54cgqt3"]
+
+[ext_resource type="Texture2D" uid="uid://bmbnwl7ue82ms" path="res://cooking/dishes/pure_water-ph.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="2_dish"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="3_ingredient"]
+[ext_resource type="Resource" uid="uid://dheqsora5vs3q" path="res://cooking/ingredients/common/iron_jelly.tres" id="4_jelly"]
+[ext_resource type="Resource" uid="uid://bj4ru7yyi3vl1" path="res://cooking/ingredients/common/pure_water.tres" id="5_water"]
+[ext_resource type="Script" uid="uid://ce4aq53hpvslr" path="res://cooking/dishes/dish_effect.gd" id="6_effect"]
+[ext_resource type="Script" uid="uid://c0m73g0dexdr5" path="res://cooking/dishes/grant_special_effect_dish_effect.gd" id="7_grant_effect"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="7_vlx45"]
+[ext_resource type="Resource" uid="uid://gx41q8tg6mph" path="res://cooking/apparatus/pot.tres" id="8_pot"]
+
+[sub_resource type="Resource" id="DishEffect_WaterGangRegen"]
+script = ExtResource("7_grant_effect")
+special_effect_id = &"gelatinous_water_regen"
+description = "Each serving adds water regen equal to 0.5% of Talax's maximum health per second while Water Gang is active."
+
+[resource]
+script = ExtResource("2_dish")
+uid = "gelatinous_water"
+display_name = "Gelatinous Water"
+icon = ExtResource("1_icon")
+ingredients = Array[ExtResource("3_ingredient")]([ExtResource("4_jelly"), ExtResource("4_jelly"), ExtResource("5_water")])
+feed_target_rule = 1
+effects = Array[ExtResource("6_effect")]([SubResource("DishEffect_WaterGangRegen")])
+upgrade_skill_id = &"water_gang"
+upgrade_stackable = true
+upgrade_effect_description = "Each serving adds water regen equal to 0.5% of Talax's maximum health per second while Water Gang is active."
+notes = "Each serving upgrades Water Gang: while the passive is active, Talax gains extra water each second equal to 0.5% of his maximum health."
+required_apparatus = ExtResource("8_pot")
+required_hero_id = &"talax"
+metadata/_custom_type_script = "uid://c28d5s6asb1ds"

@@ -4,7 +4,7 @@
 [ext_resource type="Script" uid="uid://c8gdm805bi06i" path="res://ui/skill_bar.gd" id="2_nwbqw"]
 [ext_resource type="PackedScene" uid="uid://c6r4xu02pnuyl" path="res://ui/trail_map_widget.tscn" id="2_tov38"]
 
-[node name="UIHud" type="Control" unique_id=1915506904 node_paths=PackedStringArray("skill_bar", "trail_map_widget", "bottom_skills_bar", "arena_viewport_slot", "side_extras_container", "cook_button", "tower_button", "reset_button", "start_wave_button", "hero_name_label", "hero_level_label", "hp_bar_wrap", "hp_bar", "hp_bar_label", "hero_shield_bar", "mana_bar_wrap", "mana_bar", "mana_bar_label", "inspect_hp_bar_wrap", "inspect_hp_bar", "inspect_hp_bar_label", "inspect_res_bar_wrap", "inspect_res_bar", "inspect_res_bar_label", "hero_portrait_rect", "wave_label", "phase_label", "inspect_name_label", "inspect_meta_label", "inspect_stats_label", "inspect_portrait_rect")]
+[node name="UIHud" type="Control" unique_id=1915506904 node_paths=PackedStringArray("skill_bar", "trail_map_widget", "bottom_skills_bar", "arena_viewport_slot", "side_extras_container", "cook_button", "feed_button", "tower_button", "reset_button", "start_wave_button", "hero_name_label", "hero_level_label", "hp_bar_wrap", "hp_bar", "hp_bar_label", "hero_shield_bar", "mana_bar_wrap", "mana_bar", "mana_bar_label", "inspect_hp_bar_wrap", "inspect_hp_bar", "inspect_hp_bar_label", "inspect_res_bar_wrap", "inspect_res_bar", "inspect_res_bar_label", "hero_portrait_rect", "wave_label", "phase_label", "inspect_name_label", "inspect_meta_label", "inspect_stats_label", "inspect_portrait_rect")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,6 +19,7 @@ bottom_skills_bar = NodePath("RootMargin/OuterVBox/BottomSkillsBar")
 arena_viewport_slot = NodePath("RootMargin/OuterVBox/MiddleRow/ArenaViewportSlot")
 side_extras_container = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/SideExtrasScroll/SideExtrasContainer")
 cook_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/CookButton")
+feed_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/FeedButton")
 tower_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/TowerButton")
 reset_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/ResetButton")
 start_wave_button = NodePath("RootMargin/OuterVBox/WaveControlStrip/WaveControlRow/StartWaveButton")
@@ -303,6 +304,10 @@ size_flags_vertical = 4
 [node name="CookButton" type="Button" parent="RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons" unique_id=1854812949]
 layout_mode = 2
 text = "Cook"
+
+[node name="FeedButton" type="Button" parent="RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons" unique_id=1854812950]
+layout_mode = 2
+text = "Feed"
 
 [node name="TowerButton" type="Button" parent="RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons" unique_id=1923026233]
 layout_mode = 2

@@ -1,11 +1,12 @@
-[gd_resource type="Resource" script_class="RunChoiceCatalog" load_steps=6 format=3]
+[gd_resource type="Resource" script_class="RunChoiceCatalog" format=3 uid="uid://c7bjxdkrhh1kl"]
 
 [ext_resource type="Script" uid="uid://cecr7bdr27dba" path="res://rewards/run_choice_catalog.gd" id="1_catalog"]
 [ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="2_choice"]
-[ext_resource type="Resource" path="res://core/cycles/kelp_choices/tangled_kelp.tres" id="3_tangled"]
-[ext_resource type="Resource" path="res://core/cycles/kelp_choices/tidepool_larder.tres" id="4_tidepool"]
-[ext_resource type="Resource" path="res://core/cycles/kelp_choices/saltwater_shelter.tres" id="5_shelter"]
+[ext_resource type="Resource" uid="uid://dnhlfs8xjp5r2" path="res://core/cycles/kelp_choices/tangled_kelp.tres" id="3_tangled"]
+[ext_resource type="Resource" uid="uid://ba1wtxfva8d3u" path="res://core/cycles/kelp_choices/tidepool_larder.tres" id="4_tidepool"]
+[ext_resource type="Resource" uid="uid://ch8nt3qnoyi" path="res://core/cycles/kelp_choices/saltwater_shelter.tres" id="5_shelter"]
+[ext_resource type="Resource" uid="uid://ckgcdvcx2cxh7" path="res://core/cycles/kelp_choices/bottle_stash.tres" id="6_bottle_stash"]
 
 [resource]
 script = ExtResource("1_catalog")
-choices = Array[ExtResource("2_choice")]([ExtResource("3_tangled"), ExtResource("4_tidepool"), ExtResource("5_shelter")])
+choices = Array[ExtResource("2_choice")]([ExtResource("3_tangled"), ExtResource("4_tidepool"), ExtResource("5_shelter"), ExtResource("6_bottle_stash")])

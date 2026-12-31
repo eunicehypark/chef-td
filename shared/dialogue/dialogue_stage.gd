@@ -49,6 +49,7 @@ var _proceed_button: BaseButton
 var _lines: PackedStringArray = PackedStringArray()
 var _speakers: PackedStringArray = PackedStringArray()
 var _line_index: int = 0
+var _sequence_generation: int = 0
 var _hero_id: StringName = &"hero"
 var _tag_formatter: Callable = Callable()
 
@@ -94,15 +95,26 @@ func open_sequence(
 ) -> void:
 	formatter.use_bbcode = use_bbcode
 	_cache_nodes()
-	_lines = lines
-	_speakers = speakers
+	_lines = PackedStringArray()
+	_speakers = PackedStringArray()
 	_line_index = 0
 	_allow_proceed_with_choices = allow_proceed_during_choices
 	_proceed_label_override = proceed_text
 	_proceed_locked_by_caller = false
 	clear_choices()
+	visible = false
+	_sequence_generation += 1
+	_resolve_sequence(lines, speakers, speaker, _sequence_generation)
+
+func _resolve_sequence(lines: PackedStringArray, speakers: PackedStringArray, default_speaker: String, generation: int) -> void:
+	var resolved: Dictionary = await DialogueManagerAdapter.resolve_sequence(lines, speakers, default_speaker)
+	if generation != _sequence_generation or not is_inside_tree():
+		return
+	_lines = resolved.get("lines", PackedStringArray())
+	_speakers = resolved.get("speakers", PackedStringArray())
+	_line_index = 0
 	visible = true
-	_render_current_line(speaker)
+	_render_current_line(default_speaker)
 
 ## Updates the speaker label, body text, and portrait focus for the active line.
 func set_body_text(text: String, speaker: String = "") -> void:

@@ -1,0 +1,61 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/feed_inventory_window.gd" id="1_feed"]
+
+[node name="FeedInventoryWindow" type="CanvasLayer" node_paths=PackedStringArray("close_button", "food_list", "count_label")]
+layer = 21
+visible = false
+script = ExtResource("1_feed")
+close_button = NodePath("DrawerPanel/Margin/VBox/Header/CloseButton")
+food_list = NodePath("DrawerPanel/Margin/VBox/FoodScroll/FoodList")
+count_label = NodePath("DrawerPanel/Margin/VBox/Header/CountLabel")
+
+[node name="DrawerPanel" type="PanelContainer" parent="."]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -27.0
+grow_horizontal = 2
+grow_vertical = 0
+
+[node name="Margin" type="MarginContainer" parent="DrawerPanel"]
+layout_mode = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="DrawerPanel/Margin"]
+layout_mode = 2
+size_flags_vertical = 17
+theme_override_constants/separation = 6
+
+[node name="Header" type="HBoxContainer" parent="DrawerPanel/Margin/VBox"]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="DrawerPanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Prepared Food"
+
+[node name="CountLabel" type="Label" parent="DrawerPanel/Margin/VBox/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Prepared foods: 0"
+
+[node name="CloseButton" type="Button" parent="DrawerPanel/Margin/VBox/Header"]
+layout_mode = 2
+text = "X"
+
+[node name="FoodScroll" type="ScrollContainer" parent="DrawerPanel/Margin/VBox"]
+layout_mode = 2
+size_flags_horizontal = 17
+size_flags_vertical = 3
+vertical_scroll_mode = 0
+
+[node name="FoodList" type="HBoxContainer" parent="DrawerPanel/Margin/VBox/FoodScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 8

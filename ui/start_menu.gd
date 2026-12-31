@@ -21,7 +21,7 @@ func hide_menu() -> void:
 func _build_ui() -> void:
 	_root = Control.new()
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_root)
 
 	var background := TextureRect.new()
@@ -29,6 +29,7 @@ func _build_ui() -> void:
 	background.texture = MENU_ART
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(background)
 
 	var tint := ColorRect.new()

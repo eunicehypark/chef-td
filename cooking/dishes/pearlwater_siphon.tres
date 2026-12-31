@@ -9,17 +9,11 @@
 [ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="5_fasx7"]
 [ext_resource type="Resource" uid="uid://gx41q8tg6mph" path="res://cooking/apparatus/pot.tres" id="5_pot"]
 [ext_resource type="Script" uid="uid://c0m73g0dexdr5" path="res://cooking/dishes/grant_special_effect_dish_effect.gd" id="6_effect"]
-[ext_resource type="Script" uid="uid://djfhehqew8hbc" path="res://cooking/dishes/dish_application_rule.gd" id="7_rule"]
-
-[sub_resource type="Resource" id="DishApplicationRule_pearlwater"]
-script = ExtResource("7_rule")
-application_key = &"pearlwater_siphon"
-max_applications_per_run = 1
 
 [sub_resource type="Resource" id="DishEffect_i_suck_bounce"]
 script = ExtResource("6_effect")
 special_effect_id = &"i_suck_bounce_once"
-description = "The siphon chains once from the nearest target to its closest other enemy."
+description = "Each serving adds one chain to I Suck's siphon, hitting another nearby enemy."
 
 [resource]
 script = ExtResource("1_dish")
@@ -29,9 +23,9 @@ icon = ExtResource("1_3qwlo")
 ingredients = Array[ExtResource("2_ingredient")]([ExtResource("3_pearl"), ExtResource("3_pearl"), ExtResource("4_water")])
 feed_target_rule = 1
 effects = Array[ExtResource("2_nl1g4")]([SubResource("DishEffect_i_suck_bounce")])
-application_rule = SubResource("DishApplicationRule_pearlwater")
 upgrade_skill_id = &"i_suck"
-upgrade_effect_description = "The siphon chains once from the nearest target to its closest other enemy."
-notes = "Upgrades I Suck: its siphon chains once from the nearest target to the closest other enemy."
+upgrade_stackable = true
+upgrade_effect_description = "Each serving adds one chain to I Suck's siphon, hitting another nearby enemy."
+notes = "Each serving adds one chain to I Suck's siphon, hitting another nearby enemy."
 required_apparatus = ExtResource("5_pot")
 required_hero_id = &"talax"

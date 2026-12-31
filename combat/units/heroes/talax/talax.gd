@@ -117,6 +117,9 @@ func _physics_process(delta: float) -> void:
 	var regen_rate := stats.resource_regen if stats != null else 0.0
 	if regen_rate > 0.0:
 		gain_water(regen_rate * delta, true)
+	var gelatinous_water_stacks := int(active_special_effects.get(&"gelatinous_water_regen", 0))
+	if stats != null and is_passive_active(PASSIVE_WATER_GANG) and gelatinous_water_stacks > 0:
+		gain_water(float(stats.max_hp) * 0.005 * gelatinous_water_stacks * delta, true)
 
 	if _moisturized_timer > 0.0:
 		_moisturized_timer = maxf(0.0, _moisturized_timer - delta)
@@ -340,26 +343,49 @@ func _on_passive_unequipped(skill: SkillData) -> void:
 				skill_vfx.clear_shield_visual()
 
 func _cast_water_hammer(skill: SkillData, target_cell: Vector2i, active_board: Board) -> void:
+	var b: Board = active_board if active_board != null else board
+	if b != null:
+		if not b.is_valid_cell(target_cell):
+			return
+		var talax_cell := b.get_hero_cell()
+		if talax_cell.x < 0 or target_cell != talax_cell + Vector2i.RIGHT:
+			return
 	var consumed := water
 	water = 0.0
 	_sync_water_resource()
 	if consumed <= 0.0:
 		return
 
+	var base_center := b.cell_to_world_center(target_cell) if b != null and b.is_valid_cell(target_cell) else global_position + Vector2.RIGHT * _cells_to_px(1.5, b)
+	_perform_water_hammer_strike(skill, b, consumed, base_center, 0)
+	var extra_hit_count := maxi(0, int(active_special_effects.get(&"water_hammer_echo", 0)))
+	var previous_offset := 0
+	for hit_index in range(1, extra_hit_count + 1):
+		await get_tree().create_timer(0.5).timeout
+		if not is_inside_tree() or is_queued_for_deletion() or is_downed or hp <= 0.0 or not active_combat:
+			return
+		var offset := _water_hammer_echo_offset(hit_index, target_cell, b)
+		var animation_direction := Vector2.LEFT if offset < previous_offset else Vector2.RIGHT
+		_perform_water_hammer_strike(skill, b, consumed, base_center, offset, animation_direction)
+		previous_offset = offset
+
+func _perform_water_hammer_strike(skill: SkillData, active_board: Board, consumed_water: float, base_center: Vector2, offset_cells: int, animation_direction: Vector2 = Vector2.RIGHT) -> void:
 	var b: Board = active_board if active_board != null else board
-	var dir := _resolve_cast_direction(target_cell, b)
+	var dir := Vector2.RIGHT
 	var length := _cells_to_px(3.0, b)
 	var width := _cells_to_px(3.0, b)
-	var center := global_position + dir * length * 0.5
+	var cell_width := b.cell_size.x if b != null else 96.0
+	var center := base_center + dir * cell_width * float(offset_cells)
 
 	var half_len := length * 0.5
 	var half_wid := width * 0.5
-	var dmg := maxi(1, roundi(consumed * water_hammer_damage_per_water))
+	var dmg := maxi(1, roundi(consumed_water * water_hammer_damage_per_water))
 
 	if skill_vfx != null:
+		skill_vfx.show_hit_square(center, minf(cell_width * 0.42, b.cell_size.y * 0.42) if b != null else 40.0)
 		skill_vfx.animate_directional_rect(
 			center,
-			dir,
+			animation_direction,
 			maxf(b.cell_size.x * 2.8, 32.0) if b != null else 268.0,
 			maxf(b.cell_size.y * 0.34, 18.0) if b != null else 32.0
 		)
@@ -374,6 +400,16 @@ func _cast_water_hammer(skill: SkillData, target_cell: Vector2i, active_board: B
 			_apply_stun_or_freeze(enemy, hammer_stun_duration)
 
 	_play_skill_cast_feedback(skill, center)
+
+func _water_hammer_echo_offset(hit_index: int, target_cell: Vector2i, active_board: Board) -> int:
+	if active_board == null or active_board.cols <= 0:
+		return hit_index
+	var max_right_offset := maxi(0, active_board.cols - 1 - target_cell.x)
+	if max_right_offset <= 0:
+		return 0
+	var cycle_length := max_right_offset * 2
+	var cycle_position := posmod(hit_index, cycle_length)
+	return cycle_position if cycle_position <= max_right_offset else cycle_length - cycle_position
 
 func _cast_moisturized(skill: SkillData) -> void:
 	var cost := _water_cap() * 0.25
@@ -486,17 +522,28 @@ func _execute_i_suck_siphon() -> void:
 				closest_target_distance = distance
 				closest_target = enemy
 
-	var bounce_target: Unit = null
-	if int(active_special_effects.get(&"i_suck_bounce_once", 0)) > 0 and closest_target != null:
+	var bounce_targets: Array[Unit] = []
+	var bounce_count := int(active_special_effects.get(&"i_suck_bounce_once", 0))
+	var previous_target := closest_target
+	for _bounce_index in range(bounce_count):
+		if previous_target == null:
+			break
+		var bounce_target: Unit = null
 		var bounce_distance := INF
 		for node in get_tree().get_nodes_in_group(&"enemies"):
 			var enemy := node as Unit
-			if enemy == null or enemy == closest_target or not is_instance_valid(enemy) or enemy.is_downed or enemy.hp <= 0.0:
+			if enemy == null or not is_instance_valid(enemy) or enemy.is_downed or enemy.hp <= 0.0:
 				continue
-			var distance := enemy.global_position.distance_to(closest_target.global_position)
+			if enemy == previous_target or siphon_targets.has(enemy) or bounce_targets.has(enemy):
+				continue
+			var distance := enemy.global_position.distance_to(previous_target.global_position)
 			if distance < bounce_distance:
 				bounce_distance = distance
 				bounce_target = enemy
+		if bounce_target == null:
+			break
+		bounce_targets.append(bounce_target)
+		previous_target = bounce_target
 
 	for enemy in siphon_targets:
 		if not is_instance_valid(enemy) or enemy.is_downed or enemy.hp <= 0.0:
@@ -504,10 +551,14 @@ func _execute_i_suck_siphon() -> void:
 		gain_water(siphon_amount, true)
 		enemy.take_damage(maxi(1, roundi(siphon_amount)), UnitStats.DamageType.MAGIC)
 		_spawn_i_suck_line(enemy)
-	if bounce_target != null and is_instance_valid(bounce_target) and not bounce_target.is_downed and bounce_target.hp > 0.0:
+	previous_target = closest_target
+	for bounce_target in bounce_targets:
+		if not is_instance_valid(bounce_target) or bounce_target.is_downed or bounce_target.hp <= 0.0:
+			continue
 		gain_water(siphon_amount, true)
 		bounce_target.take_damage(maxi(1, roundi(siphon_amount)), UnitStats.DamageType.MAGIC)
-		_spawn_i_suck_line(bounce_target, closest_target.global_position)
+		_spawn_i_suck_line(bounce_target, previous_target.global_position)
+		previous_target = bounce_target
 	_siphon_guard = false
 
 ## Creates a short blue siphon beam from Talax to [param enemy].

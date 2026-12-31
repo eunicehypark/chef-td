@@ -1,11 +1,9 @@
-## Modal UI for staging ingredients, selecting apparatuses, viewing locked/unlocked recipes, and feeding dishes.
+## Modal UI for staging ingredients, selecting apparatuses, and viewing locked/unlocked recipes.
 class_name CookingWindow
 extends CanvasLayer
 
 ## Emitted when the window closes.
 signal closed
-## Emitted when feed-target selection mode toggles for a prepared dish.
-signal feed_target_mode_changed(active: bool, dish: DishData)
 ## Emitted when the player picks an apparatus from the dropdown.
 signal apparatus_selected(apparatus_id: StringName)
 signal recipe_selected(dish: DishData)
@@ -36,8 +34,6 @@ const RECIPE_ICON_SIZE := Vector2(52, 52)
 @export var recipes_list: Container
 ## Button that cooks the staged pot or selected unlocked recipe.
 @export var cook_button: Button
-## Button that enters world-target feeding mode for a prepared dish.
-@export var feed_button: Button
 ## Status/feedback label at the bottom of the window.
 @export var status_label: Label
 ## Floating tooltip container.
@@ -66,7 +62,7 @@ const RECIPE_ICON_SIZE := Vector2(52, 52)
 @export var ingredient_tab_legendary: Button
 ## Shows every recipe plus currently prepared dishes.
 @export var dish_tab_all: Button
-## Shows only dishes that have already been cooked and can be fed.
+## Shows only dishes that have already been prepared.
 @export var dish_tab_owned: Button
 ## Shows unlocked dishes whose costs can currently be paid.
 @export var dish_tab_cookable: Button
@@ -95,9 +91,9 @@ var _apparatus_pouch: ApparatusPouch
 var _dish_pouch: DishPouch
 
 var _selected_recipe: DishData = null
-var _selected_prepared_dish: DishData = null
 var _selected_ingredient: IngredientData = null
 var _selected_apparatus_id: StringName = &""
+var _recipe_prefill_incomplete: bool = false
 var _ingredient_tab: IngredientTab = IngredientTab.ALL
 var _dish_tab: DishTab = DishTab.ALL
 var _wired: bool = false
@@ -119,8 +115,6 @@ func setup_with_apparatus(
 			_controller.dishes_changed.disconnect(_on_dishes_changed)
 		if _controller.recipes_changed.is_connected(_on_recipes_changed):
 			_controller.recipes_changed.disconnect(_on_recipes_changed)
-		if _controller.feed_mode_changed.is_connected(_on_feed_mode_changed):
-			_controller.feed_mode_changed.disconnect(_on_feed_mode_changed)
 	if _pouch != null and _pouch.changed.is_connected(_on_pouch_changed):
 		_pouch.changed.disconnect(_on_pouch_changed)
 	if _apparatus_pouch != null and _apparatus_pouch.changed.is_connected(_on_apparatus_changed):
@@ -147,8 +141,6 @@ func setup_with_apparatus(
 			close_button.pressed.connect(close_window)
 		if cook_button != null and not cook_button.pressed.is_connected(_on_cook_pressed):
 			cook_button.pressed.connect(_on_cook_pressed)
-		if feed_button != null and not feed_button.pressed.is_connected(_on_feed_pressed):
-			feed_button.pressed.connect(_on_feed_pressed)
 		if apparatus_option != null and not apparatus_option.item_selected.is_connected(_on_apparatus_option_selected):
 			apparatus_option.item_selected.connect(_on_apparatus_option_selected)
 		_wire_tabs()
@@ -158,8 +150,6 @@ func setup_with_apparatus(
 			_controller.dishes_changed.connect(_on_dishes_changed)
 		if not _controller.recipes_changed.is_connected(_on_recipes_changed):
 			_controller.recipes_changed.connect(_on_recipes_changed)
-		if not _controller.feed_mode_changed.is_connected(_on_feed_mode_changed):
-			_controller.feed_mode_changed.connect(_on_feed_mode_changed)
 	if _pouch != null and not _pouch.changed.is_connected(_on_pouch_changed):
 		_pouch.changed.connect(_on_pouch_changed)
 	if _apparatus_pouch != null and not _apparatus_pouch.changed.is_connected(_on_apparatus_changed):
@@ -267,7 +257,7 @@ func _is_recipe_unlocked(dish: DishData) -> bool:
 func _recipe_tier(dish: DishData, prepared_counts: Dictionary) -> int:
 	if dish == null or _controller == null:
 		return 2
-	if int(prepared_counts.get(dish, 0)) > 0:
+	if int(prepared_counts.get(_dish_identity(dish), 0)) > 0:
 		return 0
 	if _is_recipe_unlocked(dish) and _controller.can_cook_dish(dish):
 		return 1
@@ -276,7 +266,7 @@ func _recipe_tier(dish: DishData, prepared_counts: Dictionary) -> int:
 func _matches_dish_tab(dish: DishData, prepared_counts: Dictionary) -> bool:
 	if dish == null or _controller == null:
 		return false
-	var is_prepared := int(prepared_counts.get(dish, 0)) > 0
+	var is_prepared := int(prepared_counts.get(_dish_identity(dish), 0)) > 0
 	var unlocked := _is_recipe_unlocked(dish)
 	if hide_locked_recipes and not unlocked and not is_prepared:
 		return false
@@ -296,17 +286,26 @@ func _collect_display_dishes() -> Array[DishData]:
 	if _controller == null:
 		return combined
 
-	for prep in _controller.prepared_dishes:
-		if prep != null and not seen.has(prep):
-			seen[prep] = true
-			combined.append(prep)
-
 	for dish in _controller.recipes:
-		if dish != null and not seen.has(dish):
-			seen[dish] = true
+		if dish != null and not seen.has(_dish_identity(dish)):
+			seen[_dish_identity(dish)] = true
 			combined.append(dish)
 
+	for prep in _controller.prepared_dishes:
+		if prep != null and not seen.has(_dish_identity(prep)):
+			seen[_dish_identity(prep)] = true
+			combined.append(prep)
+
 	return combined
+
+func _dish_identity(dish: DishData) -> String:
+	if dish == null:
+		return ""
+	if dish.uid != "":
+		return dish.uid
+	if dish.resource_path != "":
+		return dish.resource_path
+	return dish.display_name
 
 func _sorted_recipes(prepared_counts: Dictionary) -> Array[DishData]:
 	var filtered: Array[DishData] = []
@@ -320,8 +319,8 @@ func _sorted_recipes(prepared_counts: Dictionary) -> Array[DishData]:
 		if tier_a != tier_b:
 			return tier_a < tier_b
 		if tier_a == 0:
-			var prep_a := int(prepared_counts.get(a, 0))
-			var prep_b := int(prepared_counts.get(b, 0))
+			var prep_a := int(prepared_counts.get(_dish_identity(a), 0))
+			var prep_b := int(prepared_counts.get(_dish_identity(b), 0))
 			if prep_a != prep_b:
 				return prep_a > prep_b
 		var unl_a := _is_recipe_unlocked(a)
@@ -332,7 +331,7 @@ func _sorted_recipes(prepared_counts: Dictionary) -> Array[DishData]:
 	)
 	return filtered
 
-## Cancels feed mode if active, shows the window, and refreshes all sections.
+## Cancels any active feed mode, shows the window, and refreshes all sections.
 func open_window() -> void:
 	if _controller != null and _controller.is_feeding:
 		_controller.cancel_feed_selection()
@@ -350,19 +349,12 @@ func close_window() -> void:
 ## Refreshes pot slots, pouches, apparatuses, recipes, inspector, and action buttons.
 func refresh() -> void:
 	_clamp_pot_slots_to_pouch()
-	_sync_prepared_selection()
 	_refresh_pouch()
 	_refresh_apparatus()
 	_refresh_pot_slots()
 	_refresh_recipes()
 	_refresh_recipe_inspector()
 	_sync_action_buttons()
-
-func _sync_prepared_selection() -> void:
-	if _selected_prepared_dish == null:
-		return
-	if _controller == null or not _controller.prepared_dishes.has(_selected_prepared_dish):
-		_selected_prepared_dish = null
 
 func _clamp_pot_slots_to_pouch() -> void:
 	if _pouch == null:
@@ -440,6 +432,19 @@ func _refresh_pouch() -> void:
 		icon_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		btn.add_child(icon_rect)
 
+		if item.id == &"pure_water":
+			var ingredient_tag := Label.new()
+			ingredient_tag.text = "INGREDIENT"
+			ingredient_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ingredient_tag.set_anchors_preset(Control.PRESET_TOP_LEFT)
+			ingredient_tag.offset_left = 3
+			ingredient_tag.offset_top = 2
+			ingredient_tag.add_theme_font_size_override("font_size", 8)
+			ingredient_tag.add_theme_color_override("font_color", Color(0.45, 1.0, 0.88))
+			ingredient_tag.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+			ingredient_tag.add_theme_constant_override("outline_size", 3)
+			btn.add_child(ingredient_tag)
+
 		var rem_lbl := Label.new()
 		rem_lbl.text = "x%d" % remaining
 		rem_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -505,8 +510,10 @@ func _try_add_ingredient_to_pot(item: IngredientData) -> void:
 	_pot_committed = true
 	_pot_slots.append(item)
 	_selected_ingredient = item
+	_recipe_prefill_incomplete = false
 	if _controller != null:
 		_controller.set_staged_pot(_pot_slots)
+	_sync_selected_recipe_to_pot()
 	refresh()
 
 func _remove_one_ingredient_from_pot(item: IngredientData) -> void:
@@ -515,9 +522,19 @@ func _remove_one_ingredient_from_pot(item: IngredientData) -> void:
 		return
 	_pot_slots.remove_at(idx)
 	_pot_committed = not _pot_slots.is_empty()
+	_recipe_prefill_incomplete = false
 	if _controller != null:
 		_controller.set_staged_pot(_pot_slots)
+	_sync_selected_recipe_to_pot()
 	refresh()
+
+func _sync_selected_recipe_to_pot() -> void:
+	if _controller == null or _pot_slots.is_empty():
+		return
+	var preview: Dictionary = _controller.preview_pot(_pot_slots, _pot_capacity())
+	_selected_recipe = preview.get("result_dish") as DishData
+	if _selected_recipe != null:
+		_select_apparatus_for_recipe(_selected_recipe)
 
 func _get_apparatus_charge_map() -> Dictionary:
 	if _apparatus_pouch == null:
@@ -549,7 +566,13 @@ func _has_usable_apparatus_for_ui(dish: DishData = null) -> bool:
 	if _controller == null:
 		return false
 	if dish != null and dish.required_apparatus != null:
-		return _controller.has_apparatus_for_dish(dish)
+		var required_id := dish.required_apparatus.apparatus_key()
+		var selected := _get_selected_apparatus_def()
+		return (
+			selected != null
+			and selected.apparatus_key() == required_id
+			and _controller.has_apparatus_for_dish(dish)
+		)
 	if _controller.require_apparatus_to_cook:
 		if _selected_apparatus_id == &"":
 			return false
@@ -655,7 +678,23 @@ func _refresh_pot_slots() -> void:
 			)
 		else:
 			slot.disabled = true
-			slot.text = "Empty"
+			var is_missing_recipe_ingredient := (
+				_selected_recipe != null
+				and i < mini(capacity, _selected_recipe.ingredients.size())
+				and i >= _pot_slots.size()
+			)
+			if is_missing_recipe_ingredient:
+				slot.text = "x"
+				slot.tooltip_text = "Required by selected recipe"
+				slot.add_theme_font_size_override("font_size", 28)
+				slot.add_theme_color_override("font_disabled_color", Color(0.58, 0.60, 0.64))
+			elif _selected_recipe != null:
+				slot.text = "No ingredient\nrequired"
+				slot.tooltip_text = "This recipe does not use an ingredient in this slot"
+				slot.add_theme_font_size_override("font_size", 12)
+				slot.add_theme_color_override("font_disabled_color", Color(0.55, 0.68, 0.72))
+			else:
+				slot.text = "Empty"
 
 		pot_slots_box.add_child(slot)
 
@@ -680,7 +719,7 @@ func _refresh_pot_preview() -> void:
 		return
 
 	if is_locked_upgrade and result_dish != null:
-		pot_preview_label.text = "Result: %s (feed to apply upgrade and unlock)" % _dish_name(result_dish)
+		pot_preview_label.text = "Result: %s (use its skill button to apply and unlock)" % _dish_name(result_dish)
 		return
 
 	if is_fallback and result_dish != null:
@@ -701,6 +740,7 @@ func _get_fallback_dish() -> DishData:
 func _populate_pot_from_recipe(dish: DishData) -> void:
 	_pot_slots.clear()
 	_pot_committed = false
+	_recipe_prefill_incomplete = false
 	if dish == null or _pouch == null:
 		return
 
@@ -714,6 +754,10 @@ func _populate_pot_from_recipe(dish: DishData) -> void:
 		if used < _pouch.count_for(item) and _pot_slots.size() < needed_slots:
 			_pot_slots.append(item)
 			temp_used[item] = used + 1
+	if _controller != null:
+		_recipe_prefill_incomplete = not _controller.has_ingredients_for_dish(dish)
+	else:
+		_recipe_prefill_incomplete = _pot_slots.size() < dish.ingredients.size()
 
 func _make_recipe_card_style(tier: int, selected: bool, unlocked: bool = true) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
@@ -781,7 +825,7 @@ func _format_dish_ingredients_needed(dish: DishData) -> String:
 func _refresh_recipe_inspector() -> void:
 	if recipe_preview_panel == null:
 		return
-	var dish := _selected_prepared_dish if _selected_prepared_dish != null else _selected_recipe
+	var dish := _selected_recipe
 	if dish == null:
 		recipe_preview_panel.visible = false
 		return
@@ -789,7 +833,7 @@ func _refresh_recipe_inspector() -> void:
 	var fb := _get_fallback_dish()
 	var is_fb := (fb != null and dish == fb and (_controller == null or not _controller.recipes.has(dish)))
 	var ing_override: Array = _pot_slots if (is_fb and not _pot_slots.is_empty()) else []
-	var unlocked := _is_recipe_unlocked(dish) or (_controller != null and _controller.prepared_dishes.has(dish))
+	var unlocked := _is_recipe_unlocked(dish) or _has_prepared_dish(dish)
 
 	recipe_preview_panel.visible = true
 	if recipe_preview_icon != null:
@@ -815,7 +859,7 @@ func _format_dish_tooltip(dish: DishData) -> String:
 	if dish == null:
 		return ""
 	var text := dish.get_tooltip_text()
-	var is_prepared := _controller != null and _controller.prepared_dishes.has(dish)
+	var is_prepared := _has_prepared_dish(dish)
 	if not _is_recipe_unlocked(dish) and not is_prepared:
 		var locked_reason := "Unlock via drops, events, or drafts"
 		if dish.required_hero_id != &"":
@@ -827,6 +871,15 @@ func _format_dish_tooltip(dish: DishData) -> String:
 	if req != "" and text.find(req) == -1:
 		text += "\n" + req
 	return text
+
+func _has_prepared_dish(dish: DishData) -> bool:
+	if _controller == null or dish == null:
+		return false
+	var wanted := _dish_identity(dish)
+	for prepared in _controller.prepared_dishes:
+		if prepared != null and _dish_identity(prepared) == wanted:
+			return true
+	return false
 
 func _refresh_recipes() -> void:
 	if recipes_list == null:
@@ -841,7 +894,8 @@ func _refresh_recipes() -> void:
 	var prepared_counts: Dictionary = {}
 	for prep in _controller.prepared_dishes:
 		if prep != null:
-			prepared_counts[prep] = int(prepared_counts.get(prep, 0)) + 1
+			var identity := _dish_identity(prep)
+			prepared_counts[identity] = int(prepared_counts.get(identity, 0)) + 1
 
 	var dishes := _sorted_recipes(prepared_counts)
 	if dishes.is_empty():
@@ -851,9 +905,8 @@ func _refresh_recipes() -> void:
 	for dish in dishes:
 		var unlocked := _is_recipe_unlocked(dish)
 		var tier := _recipe_tier(dish, prepared_counts)
-		var cooked_count := int(prepared_counts.get(dish, 0))
-		var is_selected_prepared := (cooked_count > 0 and dish == _selected_prepared_dish)
-		var is_selected := (dish == _selected_recipe) or is_selected_prepared
+		var cooked_count := int(prepared_counts.get(_dish_identity(dish), 0))
+		var is_selected := dish == _selected_recipe
 
 		var btn := Button.new()
 		btn.set_meta(&"dish_uid", dish.uid)
@@ -917,19 +970,19 @@ func _refresh_recipes() -> void:
 		text_box.add_child(req_lbl)
 
 		if tier == 0:
-			var feed_lbl := Label.new()
-			feed_lbl.text = "SELECTED TO FEED" if is_selected_prepared else "READY TO FEED"
-			feed_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			feed_lbl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
-			feed_lbl.grow_horizontal = Control.GROW_DIRECTION_END
-			feed_lbl.grow_vertical = Control.GROW_DIRECTION_BEGIN
-			feed_lbl.offset_left = 6
-			feed_lbl.offset_bottom = -2
-			feed_lbl.add_theme_font_size_override("font_size", 11)
-			feed_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.72) if is_selected_prepared else Color(1.0, 0.88, 0.25))
-			feed_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
-			feed_lbl.add_theme_constant_override("outline_size", 3)
-			btn.add_child(feed_lbl)
+			var prepared_lbl := Label.new()
+			prepared_lbl.text = "PREPARED"
+			prepared_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			prepared_lbl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
+			prepared_lbl.grow_horizontal = Control.GROW_DIRECTION_END
+			prepared_lbl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+			prepared_lbl.offset_left = 6
+			prepared_lbl.offset_bottom = -2
+			prepared_lbl.add_theme_font_size_override("font_size", 11)
+			prepared_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.72))
+			prepared_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.9))
+			prepared_lbl.add_theme_constant_override("outline_size", 3)
+			btn.add_child(prepared_lbl)
 		elif not unlocked:
 			var lock_lbl := Label.new()
 			lock_lbl.text = "LOCKED"
@@ -977,10 +1030,6 @@ func _refresh_recipes() -> void:
 		btn.pressed.connect(func():
 			recipe_selected.emit(dish)
 			_selected_recipe = dish
-			if _controller != null and _controller.prepared_dishes.has(dish):
-				_selected_prepared_dish = dish
-			else:
-				_selected_prepared_dish = null
 			if unlocked:
 				_populate_pot_from_recipe(dish)
 				_select_apparatus_for_recipe(dish)
@@ -1015,22 +1064,21 @@ func _select_apparatus_for_recipe(dish: DishData) -> void:
 func _can_cook_current_selection() -> bool:
 	if _controller == null:
 		return false
+	if _recipe_prefill_incomplete:
+		return false
 	if not _pot_slots.is_empty():
 		var preview: Dictionary = _controller.preview_pot(_pot_slots, _pot_capacity())
 		var result_dish := preview.get("result_dish") as DishData
 		var locked_upgrade := bool(preview.get("is_locked_upgrade", false))
 		return bool(preview.get("can_cook", false)) and (locked_upgrade or _has_usable_apparatus_for_ui(result_dish))
 	if _selected_recipe != null:
-		return _is_recipe_unlocked(_selected_recipe) and _controller.can_cook_dish(_selected_recipe) and _has_usable_apparatus_for_ui(_selected_recipe)
+		return (
+			_selected_recipe.output_ingredient != null
+			and _is_recipe_unlocked(_selected_recipe)
+			and _controller.can_cook_dish(_selected_recipe)
+			and _has_usable_apparatus_for_ui(_selected_recipe)
+		)
 	return false
-
-## Only allows feeding when a cooked dish has been explicitly selected from the right panel.
-func _resolve_feedable_dish() -> DishData:
-	if _controller == null or _controller.prepared_dishes.is_empty():
-		return null
-	if _selected_prepared_dish != null and _controller.prepared_dishes.has(_selected_prepared_dish):
-		return _selected_prepared_dish
-	return null
 
 func _sync_action_buttons() -> void:
 	if add_button != null:
@@ -1040,16 +1088,8 @@ func _sync_action_buttons() -> void:
 		cook_button.disabled = not _can_cook_current_selection()
 		cook_button.text = "PURIFY WATER" if _pot_slots.is_empty() and _selected_recipe != null and _selected_recipe.output_ingredient != null else "COOK SELECTED INGREDIENTS"
 
-	if feed_button != null:
-		var feedable := _resolve_feedable_dish()
-		var is_run_dish := feedable != null and feedable.application_scope == DishData.ApplicationScope.RUN
-		var is_upgrade_dish := feedable != null and feedable.upgrade_skill_id != &""
-		feed_button.text = "APPLY TO RUN" if is_run_dish else ("USE SKILL UPGRADE" if is_upgrade_dish else "FEED SELECTED DISH")
-		feed_button.disabled = feedable == null or is_upgrade_dish or (is_run_dish and not _controller.can_apply_prepared_dish_to_run(feedable))
-
 	if status_label != null:
-		var feedable := _resolve_feedable_dish()
-		var inspect_dish := _selected_prepared_dish if _selected_prepared_dish != null else _selected_recipe
+		var inspect_dish := _selected_recipe
 		if not _pot_slots.is_empty():
 			var preview: Dictionary = _controller.preview_pot(_pot_slots, _pot_capacity()) if _controller != null else {}
 			var result_dish := preview.get("result_dish") as DishData
@@ -1058,7 +1098,7 @@ func _sync_action_buttons() -> void:
 			var is_locked_upgrade := bool(preview.get("is_locked_upgrade", false))
 			var missing_app := bool(preview.get("missing_apparatus", false)) or not _has_usable_apparatus_for_ui(result_dish)
 			if is_locked_upgrade and result_dish != null:
-				status_label.text = "%s — cook, then feed to Talax to apply and unlock." % _dish_name(result_dish)
+				status_label.text = "%s — cook, then use its skill button to apply and unlock." % _dish_name(result_dish)
 			elif missing_app:
 				status_label.text = "Select an available cooking apparatus."
 			elif is_fallback and locked_match != null and result_dish != null:
@@ -1067,19 +1107,15 @@ func _sync_action_buttons() -> void:
 				status_label.text = "Result: %s" % _dish_name(result_dish)
 			else:
 				status_label.text = "No matching recipe."
-		elif feedable != null and feedable.upgrade_skill_id != &"":
-			status_label.text = "Use the skill-bar upgrade button to apply %s." % _dish_name(feedable)
-		elif feedable != null:
-			status_label.text = "Selected %s — ready to apply to the run." % _dish_name(feedable) if feedable.application_scope == DishData.ApplicationScope.RUN else "Selected %s — ready to feed." % _dish_name(feedable)
 		elif inspect_dish != null:
-			if not _is_recipe_unlocked(inspect_dish) and (_controller == null or not _controller.prepared_dishes.has(inspect_dish)):
+			if not _is_recipe_unlocked(inspect_dish) and not _has_prepared_dish(inspect_dish):
 				status_label.text = "%s is locked — find its recipe drop first." % _dish_name(inspect_dish)
 			elif not _has_usable_apparatus_for_ui(inspect_dish):
 				status_label.text = "Select an available cooking apparatus to cook %s." % _dish_name(inspect_dish)
 			else:
 				status_label.text = "%s — %s" % [_dish_name(inspect_dish), _format_dish_ingredients_needed(inspect_dish)]
 		else:
-			status_label.text = "Select a cooked dish on the right to Feed, or stage ingredients to Cook."
+			status_label.text = "Select a recipe to inspect it, or stage ingredients to cook."
 
 func _on_apparatus_option_selected(index: int) -> void:
 	if apparatus_option == null:
@@ -1117,30 +1153,8 @@ func _on_cook_pressed() -> void:
 	if cooked_ok:
 		_pot_slots.clear()
 		_pot_committed = false
+		_recipe_prefill_incomplete = false
 		refresh()
-
-func _on_feed_pressed() -> void:
-	var dish := _resolve_feedable_dish()
-	if _controller == null or dish == null:
-		return
-	if dish.upgrade_skill_id != &"":
-		return
-	if dish.application_scope == DishData.ApplicationScope.RUN:
-		if _controller.apply_prepared_dish_to_run(dish):
-			refresh()
-		return
-	visible = false
-	_hide_tooltip()
-	_controller.begin_feed_selection(dish)
-	feed_target_mode_changed.emit(true, dish)
-
-func _on_feed_mode_changed(active: bool, dish: DishData) -> void:
-	if not active:
-		_sync_prepared_selection()
-		if visible:
-			refresh()
-	elif dish != null and _controller != null and _controller.prepared_dishes.has(dish):
-		_selected_prepared_dish = dish
 
 func _on_pouch_changed(_counts: Dictionary) -> void:
 	if visible:
@@ -1151,7 +1165,6 @@ func _on_apparatus_changed(_charges: Dictionary) -> void:
 		refresh()
 
 func _on_dishes_changed(_dishes: Array[DishData]) -> void:
-	_sync_prepared_selection()
 	if visible:
 		refresh()
 

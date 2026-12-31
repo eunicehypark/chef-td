@@ -9,6 +9,8 @@ enum Mode { BREACH_CLEAR, LANE_SHOOTER }
 @export var display_name: String = "Basic Tower"
 @export_multiline var description: String = ""
 @export var icon: Texture2D
+## Data-driven abilities available to this tower; runtime behavior remains tower-specific.
+@export var abilities: Array[AbilityData] = []
 @export var scene: PackedScene  # Falls back to Board's default tower_scene if null
 @export var mode: Mode = Mode.LANE_SHOOTER
 @export var stats: UnitStats

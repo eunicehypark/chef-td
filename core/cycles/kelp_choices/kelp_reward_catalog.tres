@@ -1,11 +1,12 @@
-[gd_resource type="Resource" script_class="RunChoiceCatalog" format=3]
+[gd_resource type="Resource" script_class="RunChoiceCatalog" format=3 uid="uid://bn8237qpxa88n"]
 
 [ext_resource type="Script" uid="uid://cecr7bdr27dba" path="res://rewards/run_choice_catalog.gd" id="1_catalog"]
 [ext_resource type="Script" uid="uid://cb2xbr4jji8q6" path="res://rewards/run_choice.gd" id="2_choice"]
 [ext_resource type="Resource" uid="uid://dqngitclh7tps" path="res://core/cycles/kelp_choices/suspicious_boards.tres" id="3_pantry"]
 [ext_resource type="Resource" uid="uid://7pkfdefaftlv" path="res://core/cycles/kelp_choices/driftwood_armory.tres" id="4_armory"]
 [ext_resource type="Resource" uid="uid://b763aadyelmwu" path="res://core/cycles/kelp_choices/sea_glass_cache.tres" id="5_glass"]
+[ext_resource type="Resource" uid="uid://ckgcdvcx2cxh7" path="res://core/cycles/kelp_choices/bottle_stash.tres" id="6_bottle_stash"]
 
 [resource]
 script = ExtResource("1_catalog")
-choices = Array[ExtResource("2_choice")]([ExtResource("3_pantry"), ExtResource("4_armory"), ExtResource("5_glass")])
+choices = Array[ExtResource("2_choice")]([ExtResource("3_pantry"), ExtResource("4_armory"), ExtResource("5_glass"), ExtResource("6_bottle_stash")])

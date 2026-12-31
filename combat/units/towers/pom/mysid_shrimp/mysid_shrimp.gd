@@ -223,7 +223,8 @@ func _apply_stage_stats(is_initial: bool) -> void:
 		var hp_delta := maxf(0.0, float(stats.max_hp) - prev_max_hp)
 		hp = clampf(hp + hp_delta, 1.0, float(stats.max_hp))
 
-	_sync_health_bar(is_initial)
+	# Stage growth changes max HP; reset the bar's max as well as its current value.
+	_sync_health_bar(true)
 	_sync_stage_visuals()
 	if not is_initial:
 		hp_changed.emit(hp, float(stats.max_hp))
