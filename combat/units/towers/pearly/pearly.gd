@@ -80,7 +80,7 @@ func get_hit_damage_bonus() -> int:
 func get_damage_per_unit_hit() -> int:
 	return get_hit_damage_popper_count()
 
-func record_projectile_unit_hit() -> bool:
+func record_projectile_kill() -> bool:
 	if not has_hit_damage_stack_upgrade():
 		return false
 	active_special_effects[HIT_DAMAGE_STACK_COUNT] = get_hit_damage_stack_count() + 1

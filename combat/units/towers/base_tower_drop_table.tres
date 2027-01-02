@@ -5,8 +5,10 @@
 [ext_resource type="Script" uid="uid://bfrxd5lqakoad" path="res://combat/tables/tower_drop_table.gd" id="2_hr8vy"]
 [ext_resource type="Resource" uid="uid://d3csbjqjx0t18" path="res://combat/units/towers/pom/pom_tower.tres" id="3_hbjca"]
 [ext_resource type="Resource" uid="uid://clgaqomh5jyt2" path="res://combat/units/towers/mixie/mixie.tres" id="4_mixie"]
+[ext_resource type="Resource" uid="uid://d7t4mmpphk2o" path="res://combat/units/towers/barry/barry.tres" id="5_barry"]
+[ext_resource type="Resource" path="res://combat/units/towers/illio/illio.tres" id="6_illio"]
 
 [resource]
 script = ExtResource("2_hr8vy")
-pool = Array[ExtResource("1_upplc")]([ExtResource("2_hbjca"), ExtResource("3_hbjca"), ExtResource("4_mixie")])
+pool = Array[ExtResource("1_upplc")]([ExtResource("2_hbjca"), ExtResource("3_hbjca"), ExtResource("4_mixie"), ExtResource("5_barry"), ExtResource("6_illio")])
 metadata/_custom_type_script = "uid://bfrxd5lqakoad"

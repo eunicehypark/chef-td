@@ -1,0 +1,32 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="PackedScene" uid="uid://bjjuj1p2msayn" path="res://combat/scenes/enemy.tscn" id="1_enemy"]
+[ext_resource type="Script" path="res://combat/tables/unit_stats.gd" id="2_stats"]
+[ext_resource type="Script" path="res://combat/units/enemies/shuffler.gd" id="3_shuffler"]
+[ext_resource type="Texture2D" path="res://combat/units/enemies/elites/shuffler-ph.png" id="4_icon"]
+
+[sub_resource type="Resource" id="UnitStats_shuffler"]
+script = ExtResource("2_stats")
+max_hp = 1800
+hp_regen = 0.0
+attack_damage = 50
+attack_range = 36.0
+armor = 25.0
+magic_resist = 25.0
+
+[node name="Shuffler" instance=ExtResource("1_enemy")]
+script = ExtResource("3_shuffler")
+unit_name = "Shuffler"
+stats = SubResource("UnitStats_shuffler")
+move_speed = 0.0
+contact_damage = 50
+attack_interval = 1.0
+attack_range = 36.0
+use_grid_attack_range = false
+lock_to_lane = true
+acceleration_cells_per_second_squared = 0.04
+maximum_speed_cells_per_second = 1.0
+
+[node name="Sprite2D" parent="Visuals/Body" index="1"]
+scale = Vector2(0.8, 0.8)
+texture = ExtResource("4_icon")

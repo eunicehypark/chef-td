@@ -14,7 +14,7 @@ script = ExtResource("1_3qpht")
 
 [node name="Visuals" type="Node2D" parent="." unique_id=1769214531]
 
-[node name="Body" type="Sprite2D" parent="Visuals" unique_id=1769214532]
+[node name="Body" type="AnimatedSprite2D" parent="Visuals" unique_id=1769214532]
 
 [node name="Polygon2D" type="Polygon2D" parent="Visuals/Body" unique_id=1578460210]
 color = Color(0.02461078, 0.38671875, 0.27819854, 1)

@@ -187,12 +187,28 @@ func cast_algae_summon() -> bool:
 	inst.owner_pom = self
 
 	var host: Node = board.units_container if board.units_container != null else get_tree().current_scene
-	host.add_child(inst)
-	inst.global_position = board.cell_to_world_center(cell)
+	var spawn_position := board.cell_to_world_center(cell)
+	# Reserve the cell now, but attach the CollisionObject after the current
+	# physics query flush has completed.
 	inst.set_board_cell_lock(board, cell)
+	call_deferred("_commit_shrimp_spawn", inst, board, host, cell, spawn_position)
+	_summoning_shrimp = false
+	return true
+
+func _commit_shrimp_spawn(inst: MysidShrimp, board: Board, host: Node, cell: Vector2i, spawn_position: Vector2) -> void:
+	if inst == null or not is_instance_valid(inst):
+		_pending_shrimp_spawns = maxi(0, _pending_shrimp_spawns - 1)
+		return
+	if board == null or not is_instance_valid(board) or host == null or not is_instance_valid(host):
+		inst.clear_board_cell_lock()
+		inst.queue_free()
+		_pending_shrimp_spawns = maxi(0, _pending_shrimp_spawns - 1)
+		return
+	host.add_child(inst)
+	inst.global_position = spawn_position
 	inst.set_combat_active(active_combat)
 	inst.set_frozen(is_frozen)
-	_play_egg_throw(board.cell_to_world_center(cell))
+	_play_egg_throw(spawn_position)
 
 	if not inst.adult_ingredient_requested.is_connected(_on_shrimp_adult_ingredient):
 		inst.adult_ingredient_requested.connect(_on_shrimp_adult_ingredient)
@@ -203,10 +219,7 @@ func cast_algae_summon() -> bool:
 	if not _active_shrimp.has(inst):
 		_active_shrimp.append(inst)
 	_pending_shrimp_spawns = maxi(0, _pending_shrimp_spawns - 1)
-	_summoning_shrimp = false
-
 	shrimp_spawned.emit(inst, cell)
-	return true
 
 func _get_pom_melee_damage() -> int:
 	var dmg := pom_melee_damage

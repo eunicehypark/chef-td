@@ -48,6 +48,7 @@ signal arena_slot_resized(rect: Rect2)
 @export var reset_button: BaseButton
 ## Button that starts the next wave.
 @export var start_wave_button: BaseButton
+@export var next_wave_type_option: OptionButton
 
 ## Label displaying the bound hero's name.
 @export var hero_name_label: Label
@@ -145,9 +146,15 @@ func _ready() -> void:
 		reset_button = _find_button(["RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/ResetButton", "ResetButton"])
 	if start_wave_button == null:
 		start_wave_button = _find_button(["RootMargin/OuterVBox/WaveControlStrip/WaveControlRow/StartWaveButton", "StartWaveButton"])
+	if next_wave_type_option == null:
+		next_wave_type_option = get_node_or_null("RootMargin/OuterVBox/WaveControlStrip/WaveControlRow/NextWaveTypeOption") as OptionButton
+	if next_wave_type_option != null:
+		next_wave_type_option.clear()
+		next_wave_type_option.add_item("Auto", -1)
+		next_wave_type_option.add_item("Camp Wave", WaveSpawner.WaveType.CAMP)
 
 	if hero_name_label == null:
-		hero_name_label = get_node_or_null("RootMargin/OuterVBox/TopBar/HeroCard/HeroRow/HeroInfo/HeaderRow/HeroNameLabel") as Label
+		hero_name_label = get_node_or_null("RootMargin/OuterVBox/TopBar/HeroCard/HeroRow/HeroPortrait/HeroNameBand/HeroNameLabel") as Label
 	if hero_level_label == null:
 		hero_level_label = get_node_or_null("RootMargin/OuterVBox/TopBar/HeroCard/HeroRow/HeroInfo/HeaderRow/HeroLevelLabel") as Label
 
@@ -440,6 +447,13 @@ func set_start_wave_enabled(enabled: bool, label: String = "Start Wave") -> void
 	_base_start_wave_label = label
 	_sync_start_wave_button()
 
+func consume_next_wave_type_override() -> int:
+	if next_wave_type_option == null or next_wave_type_option.selected < 0:
+		return -1
+	var wave_type := next_wave_type_option.get_item_id(next_wave_type_option.selected)
+	next_wave_type_option.select(0)
+	return wave_type
+
 func show_arena_announcement(message: String, hold_seconds: float = 0.45) -> Tween:
 	if _announcement_layer == null or not is_instance_valid(_announcement_layer):
 		_announcement_layer = CanvasLayer.new()
@@ -534,6 +548,10 @@ func set_hero_status(
 		_hero_downed = _bound_hero.is_downed
 	_sync_hero_visuals()
 
+func set_hero_portrait(portrait: Texture2D) -> void:
+	if portrait != null and hero_portrait_rect != null:
+		hero_portrait_rect.texture = portrait
+
 ## Resets the inspection card to its empty state and hides inspection bars.
 func clear_unit_inspection() -> void:
 	if unit_inspector_panel != null:
@@ -593,7 +611,10 @@ func show_skill_inspection(skill: SkillData, is_passive: bool) -> void:
 	]
 	if not is_passive:
 		entries.append({"icon": "COST", "value": cost_text, "label": "Resource Cost", "tooltip": "Current resource cost when casting this skill."})
-		entries.append({"icon": "CD", "value": "%.1fs" % skill.cooldown, "label": "Cooldown", "tooltip": "Time before this skill can be cast again."})
+		var cooldown := skill.cooldown
+		if skill_bar != null and skill_bar.has_method("get_effective_skill_cooldown"):
+			cooldown = float(skill_bar.call("get_effective_skill_cooldown", skill))
+		entries.append({"icon": "CD", "value": "%.1fs" % cooldown, "label": "Cooldown", "tooltip": "Time before this skill can be cast again."})
 		entries.append({"icon": "DMG", "value": "%d %s" % [skill.damage, type_text], "label": "Base Damage", "tooltip": "Base damage and its mitigation type."})
 		entries.append({"icon": "RNG", "value": "%d cells" % skill.range_cells, "label": "Cast Range", "tooltip": "Maximum targeting reach in board cells."})
 		entries.append({"icon": "AREA", "value": "%d" % skill.aoe_radius_cells, "label": "Area Radius", "tooltip": "Affected tiles around the target cell."})
@@ -604,9 +625,15 @@ func show_skill_inspection(skill: SkillData, is_passive: bool) -> void:
 	if skill_bar != null and skill_bar.has_method("get_applied_upgrade_for_skill"):
 		var upgrade := skill_bar.call("get_applied_upgrade_for_skill", skill) as DishData
 		if upgrade != null:
-			var effect_text := upgrade.upgrade_effect_description if upgrade.upgrade_effect_description != "" else upgrade.notes
+			var upgrade_skill_id := skill.skill_id if skill.skill_id != &"" else skill.behavior_id
+			var effect_text := upgrade.get_upgrade_effect_description(upgrade_skill_id)
 			var upgrade_count := int(skill_bar.call("get_applied_upgrade_count_for_skill", skill)) if skill_bar.has_method("get_applied_upgrade_count_for_skill") else 1
-			status_entries.append({"label": "", "icon": upgrade.icon, "icon_size": Vector2(40.0, 40.0), "count_overlay": "x%d" % maxi(1, upgrade_count), "tooltip": "%s (x%d)\n%s" % [upgrade.display_name, maxi(1, upgrade_count), effect_text], "color": Color(0.35, 0.62, 0.78, 1.0)})
+			var upgrade_tooltip := "%s (x%d)\n%s" % [upgrade.display_name, maxi(1, upgrade_count), effect_text]
+			if skill_bar.has_method("get_bounce_upgrade_summary_for_skill"):
+				var bounce_summary := String(skill_bar.call("get_bounce_upgrade_summary_for_skill", skill))
+				if bounce_summary != "":
+					upgrade_tooltip += "\n" + bounce_summary
+			status_entries.append({"label": "", "icon": upgrade.icon, "icon_size": Vector2(40.0, 40.0), "count_overlay": "x%d" % maxi(1, upgrade_count), "tooltip": upgrade_tooltip, "color": Color(0.35, 0.62, 0.78, 1.0)})
 	var data := {
 		"name": skill.display_name if skill.display_name != "" else "Skill",
 		"meta": "Passive Skill" if is_passive else "Active Skill",

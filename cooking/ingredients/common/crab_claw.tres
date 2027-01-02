@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="IngredientData" format=3]
+[gd_resource type="Resource" script_class="IngredientData" format=3 uid="uid://c38r62k745har"]
 
-[ext_resource type="Texture2D" path="res://cooking/ingredients/common/crab_claw_placeholder.svg" id="1_icon"]
-[ext_resource type="Script" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+[ext_resource type="Texture2D" uid="uid://lqdww16ri33t" path="res://cooking/ingredients/common/crab_claw_placeholder.svg" id="1_icon"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="2_vrf2i"]
 
 [resource]
 script = ExtResource("2_ingredient")
@@ -9,3 +10,4 @@ id = &"crab_claw"
 display_name = "Crab Claw"
 icon = ExtResource("1_icon")
 description = "A sturdy crab claw, ready for pickling."
+can_drop_from_enemies = false

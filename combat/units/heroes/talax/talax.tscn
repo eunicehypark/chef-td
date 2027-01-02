@@ -14,10 +14,12 @@
 [ext_resource type="Resource" uid="uid://b4a1xtfo06w6d" path="res://combat/units/heroes/talax/skills/passive/i_suck.tres" id="11_xjqo5"]
 [ext_resource type="Resource" uid="uid://c6wfqr6bj0tck" path="res://combat/units/heroes/talax/skills/passive/osmosis.tres" id="12_cvscf"]
 [ext_resource type="Resource" uid="uid://dhubad33hj1g" path="res://combat/units/heroes/talax/skills/passive/water_gang.tres" id="13_7spws"]
-[ext_resource type="Texture2D" uid="uid://bfobwosubkrs" path="res://combat/units/heroes/talax/talax_sprite-ph.bmp" id="15_xjqo5"]
+[ext_resource type="Texture2D" uid="uid://c6dtvdu70ctnb" path="res://combat/units/heroes/talax/talax_icon_ph.png" id="14_portrait"]
+[ext_resource type="SpriteFrames" path="res://combat/units/heroes/talax/talax_sprite_frames.tres" id="15_attack_frames"]
 
 [node name="Talax" unique_id=1955658690 instance=ExtResource("1_o12lq")]
 script = ExtResource("2_ges0j")
+portrait = ExtResource("14_portrait")
 max_water = 200.0
 third_hit_hp_ratio = 0.15
 water_hammer_damage_per_water = 1.0
@@ -35,7 +37,9 @@ unit_name = "Talax"
 stats = ExtResource("2_j4hej")
 
 [node name="Body" parent="Visuals" parent_id_path=PackedInt32Array(1769214531) index="0" unique_id=1769214532]
-texture = ExtResource("15_xjqo5")
+sprite_frames = ExtResource("15_attack_frames")
+animation = &"default"
+autoplay = "default"
 flip_h = true
 
 [node name="Polygon2D" parent="Visuals/Body" index="0" unique_id=1578460210]

@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://38nf66im1ekh" path="res://ui/ui_hud.gd" id="1_hud"]
 [ext_resource type="Script" uid="uid://c8gdm805bi06i" path="res://ui/skill_bar.gd" id="2_nwbqw"]
 [ext_resource type="PackedScene" uid="uid://c6r4xu02pnuyl" path="res://ui/trail_map_widget.tscn" id="2_tov38"]
+[ext_resource type="Texture2D" uid="uid://c6dtvdu70ctnb" path="res://combat/units/heroes/talax/talax_icon_ph.png" id="3_talax_icon"]
 
 [node name="UIHud" type="Control" unique_id=1915506904 node_paths=PackedStringArray("skill_bar", "trail_map_widget", "bottom_skills_bar", "arena_viewport_slot", "side_extras_container", "cook_button", "feed_button", "tower_button", "reset_button", "start_wave_button", "hero_name_label", "hero_level_label", "hp_bar_wrap", "hp_bar", "hp_bar_label", "hero_shield_bar", "mana_bar_wrap", "mana_bar", "mana_bar_label", "inspect_hp_bar_wrap", "inspect_hp_bar", "inspect_hp_bar_label", "inspect_res_bar_wrap", "inspect_res_bar", "inspect_res_bar_label", "hero_portrait_rect", "wave_label", "phase_label", "inspect_name_label", "inspect_meta_label", "inspect_stats_label", "inspect_portrait_rect")]
 layout_mode = 3
@@ -23,7 +24,7 @@ feed_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/Fe
 tower_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/TowerButton")
 reset_button = NodePath("RootMargin/OuterVBox/MiddleRow/LeftRail/ActionButtons/ResetButton")
 start_wave_button = NodePath("RootMargin/OuterVBox/WaveControlStrip/WaveControlRow/StartWaveButton")
-hero_name_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HeaderRow/HeroNameLabel")
+hero_name_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroPortrait/HeroNameBand/HeroNameLabel")
 hero_level_label = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HeaderRow/HeroLevelLabel")
 hp_bar_wrap = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap")
 hp_bar = NodePath("RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap/HpBar")
@@ -65,7 +66,7 @@ mouse_filter = 2
 theme_override_constants/separation = 8
 
 [node name="TopBar" type="HBoxContainer" parent="RootMargin/OuterVBox" unique_id=113034371]
-custom_minimum_size = Vector2(0, 88)
+custom_minimum_size = Vector2(0, 52)
 layout_mode = 2
 theme_override_constants/separation = 8
 
@@ -76,41 +77,63 @@ size_flags_stretch_ratio = 1.4
 
 [node name="HeroCardMarginContainer" type="MarginContainer" parent="RootMargin/OuterVBox/TopBar/HeroCard" unique_id=276075961]
 layout_mode = 2
-theme_override_constants/margin_left = 10
-theme_override_constants/margin_top = 10
-theme_override_constants/margin_right = 10
-theme_override_constants/margin_bottom = 10
+theme_override_constants/margin_left = 6
+theme_override_constants/margin_top = 4
+theme_override_constants/margin_right = 6
+theme_override_constants/margin_bottom = 4
 
 [node name="HeroRow" type="HBoxContainer" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer" unique_id=1578578953]
 layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="HeroPortrait" type="TextureRect" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow" unique_id=236946876]
-custom_minimum_size = Vector2(72, 72)
+custom_minimum_size = Vector2(44, 44)
 layout_mode = 2
+texture = ExtResource("3_talax_icon")
 expand_mode = 1
-stretch_mode = 5
+stretch_mode = 6
+
+[node name="HeroNameBand" type="ColorRect" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroPortrait"]
+layout_mode = 1
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -14.0
+grow_horizontal = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0.7)
+
+[node name="HeroNameLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroPortrait/HeroNameBand" unique_id=852049382]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 2
+theme_override_font_sizes/font_size = 9
+text = "Talax"
+horizontal_alignment = 1
+vertical_alignment = 1
+text_overrun_behavior = 3
 
 [node name="HeroInfo" type="VBoxContainer" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow" unique_id=919712376]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 4
+theme_override_constants/separation = 1
 
 [node name="HeaderRow" type="HBoxContainer" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo" unique_id=1944310030]
 layout_mode = 2
-
-[node name="HeroNameLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HeaderRow" unique_id=852049382]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Hero"
-text_overrun_behavior = 3
 
 [node name="HeroLevelLabel" type="Label" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HeaderRow" unique_id=765297308]
 layout_mode = 2
 text = "Lv 1"
 
 [node name="ShieldBarWrap" type="Control" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo" unique_id=781799851]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 
 [node name="ShieldBar" type="ProgressBar" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ShieldBarWrap" unique_id=171656904]
@@ -129,13 +152,13 @@ offset_right = 40.0
 offset_bottom = 23.0
 
 [node name="HpBarWrap" type="Control" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo" unique_id=259014564]
-custom_minimum_size = Vector2(0, 12)
+custom_minimum_size = Vector2(0, 8)
 layout_mode = 2
 size_flags_vertical = 4
 
 [node name="HpBar" type="ProgressBar" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/HpBarWrap" unique_id=492187780]
 modulate = Color(0.18039216, 0.92941177, 0.2509804, 1)
-custom_minimum_size = Vector2(0, 18)
+custom_minimum_size = Vector2(0, 10)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -155,12 +178,12 @@ grow_vertical = 2
 horizontal_alignment = 1
 
 [node name="ManaBarWrap" type="Control" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo" unique_id=1542056708]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 2
 size_flags_vertical = 4
 
 [node name="ManaBar" type="ProgressBar" parent="RootMargin/OuterVBox/TopBar/HeroCard/HeroCardMarginContainer/HeroRow/HeroInfo/ManaBarWrap" unique_id=1602235479]
-custom_minimum_size = Vector2(0, 8)
+custom_minimum_size = Vector2(0, 5)
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -187,7 +210,7 @@ size_flags_horizontal = 3
 size_flags_stretch_ratio = 1.2
 
 [node name="InspectPortrait" type="TextureRect" parent="RootMargin/OuterVBox/TopBar/InspectCard" unique_id=555963323]
-custom_minimum_size = Vector2(64, 64)
+custom_minimum_size = Vector2(36, 36)
 layout_mode = 2
 expand_mode = 1
 stretch_mode = 5
@@ -282,6 +305,10 @@ text = "Prep"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="NextWaveTypeOption" type="OptionButton" parent="RootMargin/OuterVBox/WaveControlStrip/WaveControlRow"]
+custom_minimum_size = Vector2(132, 34)
+layout_mode = 2
+
 [node name="StartWaveButton" type="Button" parent="RootMargin/OuterVBox/WaveControlStrip/WaveControlRow" unique_id=1310184462]
 custom_minimum_size = Vector2(170, 34)
 layout_mode = 2
@@ -291,10 +318,10 @@ text = "Start Wave"
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 6
 
 [node name="LeftRail" type="PanelContainer" parent="RootMargin/OuterVBox/MiddleRow" unique_id=2095437449]
-custom_minimum_size = Vector2(124, 0)
+custom_minimum_size = Vector2(93, 0)
 layout_mode = 2
 
 [node name="ActionButtons" type="VBoxContainer" parent="RootMargin/OuterVBox/MiddleRow/LeftRail" unique_id=8802504]
@@ -336,52 +363,52 @@ size_flags_vertical = 19
 mouse_filter = 2
 
 [node name="TrailMapWidget" parent="RootMargin/OuterVBox/MiddleRow" unique_id=1829988998 instance=ExtResource("2_tov38")]
-custom_maximum_size = Vector2(150, -1)
+custom_maximum_size = Vector2(112, -1)
 layout_mode = 2
 
 [node name="BottomSkillsBar" type="HBoxContainer" parent="RootMargin/OuterVBox" unique_id=1807132643]
-custom_minimum_size = Vector2(0, 96)
+custom_minimum_size = Vector2(0, 72)
 layout_mode = 2
 theme_override_constants/separation = 6
 alignment = 1
 script = ExtResource("2_nwbqw")
 
 [node name="SkillQ" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2011288543]
-custom_minimum_size = Vector2(102, 90)
+custom_minimum_size = Vector2(76, 68)
 layout_mode = 2
 text = "[1]"
 
 [node name="SkillW" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2135356037]
-custom_minimum_size = Vector2(102, 90)
+custom_minimum_size = Vector2(76, 68)
 layout_mode = 2
 text = "[2]"
 
 [node name="SkillE" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=578417851]
-custom_minimum_size = Vector2(102, 90)
+custom_minimum_size = Vector2(76, 68)
 layout_mode = 2
 text = "[3]"
 
 [node name="SkillR" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2015583320]
-custom_minimum_size = Vector2(102, 90)
+custom_minimum_size = Vector2(76, 68)
 layout_mode = 2
 text = "[4]"
 
 [node name="Skill1" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=1878571475]
-custom_minimum_size = Vector2(102, 90)
+custom_minimum_size = Vector2(76, 68)
 layout_mode = 2
 text = "[5]"
 
 [node name="Skill2" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=2133280635]
-custom_minimum_size = Vector2(102, 90)
+custom_minimum_size = Vector2(76, 68)
 layout_mode = 2
 text = "[6]"
 
 [node name="Skill3" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=1414227011]
-custom_minimum_size = Vector2(102, 90)
+custom_minimum_size = Vector2(76, 68)
 layout_mode = 2
 text = "[7]"
 
 [node name="Skill4" type="Button" parent="RootMargin/OuterVBox/BottomSkillsBar" unique_id=391274323]
-custom_minimum_size = Vector2(102, 90)
+custom_minimum_size = Vector2(76, 68)
 layout_mode = 2
 text = "[8]"

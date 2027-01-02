@@ -5,6 +5,8 @@
 class_name Hero
 extends Unit
 
+## Portrait used by the HUD and dialogue panels.
+@export var portrait: Texture2D
 ## Projectile scene used when a hero's basic attack is ranged rather than direct melee.
 @export var projectile_scene: PackedScene
 ## Movement speed in world pixels per second for manual orders and optional auto-chase.
@@ -41,6 +43,7 @@ extends Unit
 @export var restrict_to_player_half: bool = false
 
 var _attack_tween: Tween
+var _use_second_attack_animation_half: bool = false
 ## Runtime map of equipped passive IDs to their enabled state (`{ &"passive_id": bool }`).
 var active_passives: Dictionary = {}
 
@@ -48,6 +51,7 @@ var active_passives: Dictionary = {}
 var revive_waves_remaining: int = 0
 var _home_pos: Vector2 = Vector2.ZERO
 var _downed_pos: Vector2 = Vector2.ZERO
+var _body_rest_position: Vector2 = Vector2.ZERO
 
 # Manual move-order state (takes priority over auto-chase until arrived or cancelled)
 var _has_move_order: bool = false
@@ -111,6 +115,8 @@ func _ready() -> void:
 	_home_pos = global_position
 
 	super._ready()
+	if body != null:
+		_body_rest_position = body.position
 	skill_vfx = SkillVfxController.new()
 	skill_vfx.name = "SkillVfxController"
 	add_child(skill_vfx)
@@ -119,6 +125,12 @@ func _ready() -> void:
 
 	_sync_lane_row_meta()
 	_init_stat_layers()
+	if body is AnimatedSprite2D:
+		var animated_body := body as AnimatedSprite2D
+		if animated_body.sprite_frames != null and animated_body.sprite_frames.has_animation(&"default"):
+			animated_body.play(&"default")
+		if not animated_body.animation_finished.is_connected(_on_body_animation_finished):
+			animated_body.animation_finished.connect(_on_body_animation_finished)
 	set_hp_value(float(stats.max_hp), false)
 	unit_resource = stats.get_clamped_start_resource() if stats.has_method("get_clamped_start_resource") else clampf(stats.start_resource, 0.0, stats.max_resource)
 
@@ -380,12 +392,46 @@ func preview_skill_vfx(skill: SkillData, target_cell: Vector2i) -> void:
 	if skill_vfx == null or skill == null:
 		return
 	skill_vfx.hide_directional_rect()
+	var active_board := board if board != null else resolve_board() as Board
+	if active_board == null or not active_board.is_valid_cell(target_cell):
+		return
+	var direction_cell := _cardinal_direction_to_cell(target_cell, active_board)
+	if direction_cell == Vector2i.ZERO:
+		return
+	var direction := Vector2(direction_cell).normalized()
+	var origin_cell := active_board.get_hero_cell()
+	if not active_board.is_valid_cell(origin_cell):
+		return
+	var origin := active_board.cell_to_world_center(origin_cell)
 	if skill.skill_id == &"water_hammer" or skill.behavior_id == &"water_hammer":
-		var active_board := board if board != null else resolve_board() as Board
-		if active_board != null:
-			var center_world := active_board.cell_to_world_center(target_cell) if active_board.is_valid_cell(target_cell) else global_position + Vector2.RIGHT * active_board.cell_size.x * 1.5
-			var square_size := active_board.cell_size.x * 3.0
-			skill_vfx.show_directional_rect(center_world, Vector2.RIGHT, square_size, square_size)
+		var extra_length_cells := maxi(0, int(active_special_effects.get(&"water_hammer_length", 0)))
+		var length_cells := 3.0 + float(extra_length_cells)
+		var along_cell_size := active_board.cell_size.x if direction_cell.x != 0 else active_board.cell_size.y
+		var across_cell_size := active_board.cell_size.y if direction_cell.x != 0 else active_board.cell_size.x
+		var strike_cell := origin_cell + direction_cell
+		var center_world := active_board.cell_to_world_center(strike_cell) if active_board.is_valid_cell(strike_cell) else origin + direction * along_cell_size
+		center_world += direction * along_cell_size * float(extra_length_cells) * 0.5
+		skill_vfx.show_directional_rect(center_world, direction, along_cell_size * length_cells, across_cell_size * 3.0)
+	elif skill.skill_id == &"water_jet" or skill.behavior_id == &"water_jet":
+		var edge_cell := Vector2i(active_board.cols - 1, origin_cell.y) if direction_cell.x > 0 else (Vector2i(0, origin_cell.y) if direction_cell.x < 0 else (Vector2i(origin_cell.x, active_board.rows - 1) if direction_cell.y > 0 else Vector2i(origin_cell.x, 0)))
+		var edge := active_board.cell_to_world_center(edge_cell)
+		var center_world := (origin + edge) * 0.5
+		var length := absf((edge - origin).dot(direction))
+		var width := active_board.cell_size.y * 0.55 if direction_cell.x != 0 else active_board.cell_size.x * 0.55
+		skill_vfx.show_directional_rect(center_world, direction, maxf(length, 1.0), width)
+
+func _cardinal_direction_to_cell(target_cell: Vector2i, active_board: Board) -> Vector2i:
+	if active_board == null:
+		return Vector2i.ZERO
+	var origin_cell := active_board.get_hero_cell()
+	if not active_board.is_valid_cell(origin_cell) or not active_board.is_valid_cell(target_cell):
+		return Vector2i.ZERO
+	var delta := target_cell - origin_cell
+	if delta == Vector2i.ZERO:
+		return Vector2i.ZERO
+	if absi(delta.x) >= absi(delta.y):
+		return Vector2i(signi(delta.x), 0)
+	return Vector2i(0, signi(delta.y))
 
 func clear_skill_vfx_preview() -> void:
 	if skill_vfx != null:
@@ -414,7 +460,39 @@ func set_combat_active(enabled: bool) -> void:
 		return
 	super.set_combat_active(enabled)
 
+func _on_combat_state_changed(active: bool) -> void:
+	if active:
+		return
+	_reset_attack_visual()
+
+func _reset_attack_visual() -> void:
+	if _base_attack_tween != null and _base_attack_tween.is_valid():
+		_base_attack_tween.kill()
+	_base_attack_tween = null
+	if _attack_tween != null and _attack_tween.is_valid():
+		_attack_tween.kill()
+	_attack_tween = null
+	if body == null:
+		return
+	body.position = _body_rest_position
+	if body is AnimatedSprite2D:
+		var animated_body := body as AnimatedSprite2D
+		if animated_body.sprite_frames != null and animated_body.sprite_frames.has_animation(&"default"):
+			animated_body.play(&"default")
+
 func _play_attack_animation(target: Node2D) -> void:
+	var dir_x: float = signf(target.global_position.x - global_position.x)
+	if dir_x == 0.0:
+		dir_x = 1.0
+	if body is AnimatedSprite2D:
+		var animated_body := body as AnimatedSprite2D
+		animated_body.flip_h = dir_x > 0.0
+		if animated_body.sprite_frames != null and animated_body.sprite_frames.has_animation(&"attack"):
+			var attack_animation: StringName = &"attack_alt" if _use_second_attack_animation_half and animated_body.sprite_frames.has_animation(&"attack_alt") else &"attack"
+			_use_second_attack_animation_half = not _use_second_attack_animation_half
+			animated_body.play(attack_animation)
+			return
+
 	if anim_player != null and anim_player.has_animation(&"attack"):
 		anim_player.stop()
 		anim_player.play(&"attack")
@@ -426,12 +504,8 @@ func _play_attack_animation(target: Node2D) -> void:
 	if _attack_tween != null and _attack_tween.is_valid():
 		_attack_tween.kill()
 
-	var dir_x: float = signf(target.global_position.x - global_position.x)
-	if dir_x == 0.0:
-		dir_x = 1.0
-
-	var base_pos: Vector2 = Vector2.ZERO
-	var lunge_pos: Vector2 = Vector2(dir_x * 14.0, 0.0)
+	var base_pos := body.position
+	var lunge_pos: Vector2 = base_pos + Vector2(dir_x * 14.0, 0.0)
 
 	body.position = base_pos
 	_attack_tween = create_tween()
@@ -440,6 +514,13 @@ func _play_attack_animation(target: Node2D) -> void:
 	_attack_tween.set_ease(Tween.EASE_IN)
 	_attack_tween.tween_property(body, "position", base_pos, 0.14)
 
+func _on_body_animation_finished() -> void:
+	if not (body is AnimatedSprite2D):
+		return
+	var animated_body := body as AnimatedSprite2D
+	if (animated_body.animation == &"attack" or animated_body.animation == &"attack_alt") and animated_body.sprite_frames != null and animated_body.sprite_frames.has_animation(&"default"):
+		animated_body.play(&"default")
+
 func _on_attack_timeout() -> void:
 	if is_frozen or not active_combat or is_downed:
 		return
@@ -447,7 +528,15 @@ func _on_attack_timeout() -> void:
 	if target == null:
 		return
 	_play_attack_animation(target)
-	play_base_attack_tween(target)
+	# Animated hero attacks already contain their own movement/pose. A second,
+	# full-distance melee lunge moves the body toward the target and can leave it
+	# visually offset when attack timing overlaps a phase change.
+	var has_sprite_attack := false
+	if body is AnimatedSprite2D:
+		var animated_body := body as AnimatedSprite2D
+		has_sprite_attack = animated_body.sprite_frames != null and animated_body.sprite_frames.has_animation(&"attack")
+	if not has_sprite_attack:
+		play_base_attack_tween(target)
 
 	var dmg: int = stats.get_default_damage()
 	var dmg_type: UnitStats.DamageType = stats.default_damage_type
@@ -998,31 +1087,54 @@ func _apply_stat_math(base_val: float, stat_name: StringName, flat_sums: Diction
 	var mult: float = maxf(0.0, 1.0 + pct_val)
 	return (base_val + flat_val) * mult
 
-func has_dish_upgrade(dish: DishData) -> bool:
-	if dish == null or dish.upgrade_skill_id == &"":
-		return false
-	var key := dish.uid if dish.uid != "" else dish.resource_path
-	return key != "" and get_dish_upgrade_count(dish) > 0
+func has_dish_upgrade(dish: DishData, skill_id: StringName = &"") -> bool:
+	return get_dish_upgrade_count(dish, skill_id) > 0
 
-func get_dish_upgrade_count(dish: DishData) -> int:
-	if dish == null or dish.upgrade_skill_id == &"":
+func get_dish_upgrade_count(dish: DishData, skill_id: StringName = &"") -> int:
+	if dish == null or not dish.is_skill_upgrade_dish():
 		return 0
-	var key := dish.uid if dish.uid != "" else dish.resource_path
-	if key == "":
+	var dish_key := dish.uid if dish.uid != "" else dish.resource_path
+	if dish_key == "":
 		return 0
-	var applied: Variant = applied_dish_upgrade_ids.get(key, 0)
-	return int(applied) if applied is int or applied is float else (1 if bool(applied) else 0)
+	if skill_id != &"":
+		if not dish.supports_skill_upgrade(skill_id):
+			return 0
+		var key := _dish_upgrade_tracking_key(dish, skill_id)
+		var applied: Variant = applied_dish_upgrade_ids.get(key, null)
+		if applied == null and dish.upgrade_skill_id == skill_id:
+			applied = applied_dish_upgrade_ids.get(dish_key, 0) # Preserve old single-target snapshots.
+		return int(applied) if applied is int or applied is float else (1 if applied == true else 0)
+	var total := 0
+	for supported_skill_id in dish.get_upgrade_skill_ids():
+		total += get_dish_upgrade_count(dish, supported_skill_id)
+	return total
 
-func apply_dish(dish: DishData) -> void:
+func _dish_upgrade_tracking_key(dish: DishData, skill_id: StringName) -> String:
+	var dish_key := dish.uid if dish.uid != "" else dish.resource_path
+	if dish.get_upgrade_skill_ids().size() == 1:
+		return dish_key
+	return "%s::%s" % [dish_key, String(skill_id)]
+
+func apply_dish(dish: DishData, selected_skill_id: StringName = &"") -> void:
 	if dish == null:
 		return
-	if has_dish_upgrade(dish) and not dish.upgrade_stackable:
+	if not dish.is_skill_upgrade_dish():
+		super.apply_dish(dish)
 		return
-	super.apply_dish(dish)
-	if dish.upgrade_skill_id != &"":
-		var key := dish.uid if dish.uid != "" else dish.resource_path
-		if key != "":
-			applied_dish_upgrade_ids[key] = get_dish_upgrade_count(dish) + 1
+	if selected_skill_id == &"":
+		selected_skill_id = dish.upgrade_skill_id
+		if selected_skill_id == &"":
+			var supported_ids := dish.get_upgrade_skill_ids()
+			if supported_ids.size() == 1:
+				selected_skill_id = supported_ids[0]
+	if not dish.supports_skill_upgrade(selected_skill_id):
+		return
+	if has_dish_upgrade(dish, selected_skill_id) and not dish.upgrade_stackable:
+		return
+	super.apply_dish(dish, selected_skill_id)
+	var key := _dish_upgrade_tracking_key(dish, selected_skill_id)
+	if key != "":
+		applied_dish_upgrade_ids[key] = get_dish_upgrade_count(dish, selected_skill_id) + 1
 
 func clear_run_modifiers(preserve_hp_ratio: bool = false) -> void:
 	_clear_active_skill_buffs()

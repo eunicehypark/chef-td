@@ -4,11 +4,13 @@
 [ext_resource type="Resource" uid="uid://0tcxc42h7kq1" path="res://cooking/ingredients/common/jagged_kelp.tres" id="2_i0nsx"]
 [ext_resource type="Script" uid="uid://cwh1s60gmv0s2" path="res://cooking/ingredients/ingredient_catalog.gd" id="2_lsu6t"]
 [ext_resource type="Resource" uid="uid://dheqsora5vs3q" path="res://cooking/ingredients/common/iron_jelly.tres" id="3_k0mh4"]
-[ext_resource type="Resource" path="res://cooking/ingredients/common/pure_water.tres" id="4_water"]
-[ext_resource type="Resource" path="res://cooking/ingredients/common/crab_claw.tres" id="5_crab_claw"]
+[ext_resource type="Resource" uid="uid://bj4ru7yyi3vl1" path="res://cooking/ingredients/common/pure_water.tres" id="4_water"]
+[ext_resource type="Resource" uid="uid://c38r62k745har" path="res://cooking/ingredients/common/crab_claw.tres" id="5_crab_claw"]
 [ext_resource type="Resource" path="res://cooking/ingredients/common/pouch_of_salt.tres" id="6_salt"]
+[ext_resource type="Resource" path="res://cooking/ingredients/common/twice_purified_water.tres" id="7_twice_water"]
+[ext_resource type="Resource" path="res://cooking/ingredients/rare/blood_worm.tres" id="8_blood_worm"]
 
 [resource]
 script = ExtResource("2_lsu6t")
-ingredients = Array[ExtResource("1_yipnt")]([ExtResource("2_i0nsx"), ExtResource("3_k0mh4"), ExtResource("4_water"), ExtResource("5_crab_claw"), ExtResource("6_salt")])
+ingredients = Array[ExtResource("1_yipnt")]([ExtResource("2_i0nsx"), ExtResource("3_k0mh4"), ExtResource("4_water"), ExtResource("5_crab_claw"), ExtResource("6_salt"), ExtResource("7_twice_water"), ExtResource("8_blood_worm")])
 metadata/_custom_type_script = "uid://cwh1s60gmv0s2"

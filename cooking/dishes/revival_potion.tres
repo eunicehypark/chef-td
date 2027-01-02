@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="DishData" format=3]
+
+[ext_resource type="Script" path="res://cooking/dishes/dish_data.gd" id="1_dish"]
+[ext_resource type="Script" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+[ext_resource type="Texture2D" path="res://cooking/dishes/pure_water-ph.png" id="3_icon"]
+[ext_resource type="Resource" path="res://cooking/ingredients/common/pure_water.tres" id="4_water"]
+[ext_resource type="Resource" path="res://cooking/apparatus/pot.tres" id="5_pot"]
+
+[resource]
+script = ExtResource("1_dish")
+uid = "revival_potion"
+display_name = "Revival Potion"
+icon = ExtResource("3_icon")
+ingredients = Array[ExtResource("2_ingredient")]([ExtResource("4_water"), ExtResource("4_water"), ExtResource("4_water")])
+unlocked_by_default = true
+feed_target_rule = 2
+notes = "Revives one defeated tower."
+required_apparatus = ExtResource("5_pot")

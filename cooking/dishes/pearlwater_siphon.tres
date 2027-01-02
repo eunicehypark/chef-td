@@ -14,6 +14,25 @@
 script = ExtResource("6_effect")
 special_effect_id = &"i_suck_bounce_once"
 description = "Each serving adds one chain to I Suck's siphon, hitting another nearby enemy."
+skill_id = &"i_suck"
+
+[sub_resource type="Resource" id="DishEffect_osmosis_chain"]
+script = ExtResource("6_effect")
+special_effect_id = &"osmosis_shield_chain"
+description = "Each serving adds one bounce to Osmosis, shielding the next nearest ally after the current target."
+skill_id = &"osmosis"
+
+[sub_resource type="Resource" id="DishEffect_water_hammer_echo"]
+script = ExtResource("6_effect")
+special_effect_id = &"water_hammer_echo"
+description = "Each serving adds one delayed Water Hammer strike. Echo strikes shift one column right until the board edge, then step back and repeat."
+skill_id = &"water_hammer"
+
+[sub_resource type="Resource" id="DishEffect_water_jet_blast_echo"]
+script = ExtResource("6_effect")
+special_effect_id = &"water_jet_blast_echo"
+description = "Each serving adds one Water Jet blast, fired one second after the previous blast from Talax's current position."
+skill_id = &"water_jet"
 
 [resource]
 script = ExtResource("1_dish")
@@ -22,10 +41,11 @@ display_name = "Pearlwater Siphon"
 icon = ExtResource("1_3qwlo")
 ingredients = Array[ExtResource("2_ingredient")]([ExtResource("3_pearl"), ExtResource("3_pearl"), ExtResource("4_water")])
 feed_target_rule = 1
-effects = Array[ExtResource("2_nl1g4")]([SubResource("DishEffect_i_suck_bounce")])
+effects = Array[ExtResource("2_nl1g4")]([SubResource("DishEffect_i_suck_bounce"), SubResource("DishEffect_osmosis_chain"), SubResource("DishEffect_water_hammer_echo"), SubResource("DishEffect_water_jet_blast_echo")])
 upgrade_skill_id = &"i_suck"
+upgrade_skill_ids = Array[StringName]([&"osmosis", &"water_hammer", &"water_jet"])
 upgrade_stackable = true
-upgrade_effect_description = "Each serving adds one chain to I Suck's siphon, hitting another nearby enemy."
-notes = "Each serving adds one chain to I Suck's siphon, hitting another nearby enemy."
+upgrade_effect_description = "Each serving adds one bounce to the selected skill."
+notes = "Choose an unlocked skill with its dish button. Each serving upgrades one skill."
 required_apparatus = ExtResource("5_pot")
 required_hero_id = &"talax"

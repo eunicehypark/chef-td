@@ -94,6 +94,7 @@ func _enter_tree() -> void:
 
 func _ready() -> void:
 	_init_stats()
+	call_deferred("sync_visual_size_to_cell")
 	hp = float(stats.max_hp)
 	unit_resource = float(stats.get_clamped_start_resource())
 	if health_bar != null and is_in_group(&"enemies"):
@@ -107,6 +108,93 @@ func _ready() -> void:
 		attack_timer.wait_time = attack_interval
 		if not attack_timer.timeout.is_connected(_on_attack_timeout):
 			attack_timer.timeout.connect(_on_attack_timeout)
+
+## Stretches this unit's visible body to the current board cell without scaling gameplay nodes.
+func sync_visual_size_to_cell() -> void:
+	if not is_inside_tree():
+		return
+	var board := resolve_board()
+	if board == null or not is_instance_valid(board) or not ("cell_size" in board):
+		return
+	var cell_size: Vector2 = board.get("cell_size")
+	if cell_size.x <= 0.0 or cell_size.y <= 0.0:
+		return
+	var visual := get_node_or_null("Visuals/Body") as Node2D
+	if visual == null:
+		visual = get_node_or_null("Body") as Node2D
+	if visual == null:
+		return
+
+	if not visual.has_meta(&"cell_fill_base_scale"):
+		visual.set_meta(&"cell_fill_base_scale", visual.scale)
+		visual.set_meta(&"cell_fill_base_position", visual.position)
+	var rects: Array[Rect2] = []
+	_collect_visual_rects(visual, visual, rects)
+	if rects.is_empty():
+		return
+	var bounds := rects[0]
+	for i in range(1, rects.size()):
+		bounds = bounds.merge(rects[i])
+	if bounds.size.x <= 0.0 or bounds.size.y <= 0.0:
+		return
+
+	var base_scale: Vector2 = visual.get_meta(&"cell_fill_base_scale")
+	var base_position: Vector2 = visual.get_meta(&"cell_fill_base_position")
+	var base_scale_abs := Vector2(absf(base_scale.x), absf(base_scale.y))
+	if base_scale_abs.x <= 0.0 or base_scale_abs.y <= 0.0:
+		return
+	var fill_scale := cell_size / (bounds.size * base_scale_abs)
+	visual.scale = base_scale * fill_scale
+	var scaled_bounds_position := Vector2(bounds.position.x * visual.scale.x, bounds.position.y * visual.scale.y)
+	visual.position = base_position - scaled_bounds_position + Vector2(-cell_size.x * 0.5, -cell_size.y * 0.6)
+	if health_bar != null:
+		var bar_size := health_bar.size
+		if bar_size.x <= 0.0:
+			bar_size.x = health_bar.custom_minimum_size.x
+		if bar_size.y <= 0.0:
+			bar_size.y = health_bar.custom_minimum_size.y
+		health_bar.position = Vector2(-bar_size.x * 0.5, -cell_size.y * 0.6 - bar_size.y - 4.0)
+
+func _collect_visual_rects(node: Node, visual_root: Node2D, rects: Array[Rect2]) -> void:
+	if node is Node2D and node is CanvasItem and (node as CanvasItem).is_visible_in_tree():
+		var item := node as Node2D
+		var local_rect := Rect2()
+		var has_rect := false
+		if item is Sprite2D:
+			local_rect = (item as Sprite2D).get_rect()
+			has_rect = true
+		elif item is Polygon2D:
+			var polygon := (item as Polygon2D).polygon
+			if not polygon.is_empty():
+				var min_point: Vector2 = polygon[0]
+				var max_point: Vector2 = polygon[0]
+				for point_index in range(1, polygon.size()):
+					min_point = min_point.min(polygon[point_index])
+					max_point = max_point.max(polygon[point_index])
+				local_rect = Rect2(min_point, max_point - min_point)
+				has_rect = true
+		elif item is AnimatedSprite2D:
+			var animated := item as AnimatedSprite2D
+			if animated.sprite_frames != null and animated.sprite_frames.has_animation(animated.animation) and animated.frame >= 0 and animated.frame < animated.sprite_frames.get_frame_count(animated.animation):
+				var texture := animated.sprite_frames.get_frame_texture(animated.animation, animated.frame)
+				if texture != null:
+					var texture_size := texture.get_size()
+					var rect_origin := animated.offset - texture_size * 0.5 if animated.centered else animated.offset
+					local_rect = Rect2(rect_origin, texture_size)
+					has_rect = true
+		if has_rect:
+			var relative_transform := visual_root.global_transform.affine_inverse() * item.global_transform
+			var corners := [local_rect.position, Vector2(local_rect.end.x, local_rect.position.y), local_rect.end, Vector2(local_rect.position.x, local_rect.end.y)]
+			var first_point: Vector2 = relative_transform * corners[0]
+			var min_point := first_point
+			var max_point := first_point
+			for corner_index in range(1, corners.size()):
+				var point: Vector2 = relative_transform * corners[corner_index]
+				min_point = min_point.min(point)
+				max_point = max_point.max(point)
+			rects.append(Rect2(min_point, max_point - min_point))
+	for child in node.get_children():
+		_collect_visual_rects(child, visual_root, rects)
 
 func reset_attack_count() -> void:
 	attack_count = 0
@@ -506,7 +594,7 @@ func heal(amount: float) -> void:
 func receive_dish(dish: DishData) -> void:
 	apply_dish(dish)
 
-func apply_dish(dish: DishData) -> void:
+func apply_dish(dish: DishData, selected_skill_id: StringName = &"") -> void:
 	if dish == null:
 		return
 
@@ -536,7 +624,7 @@ func apply_dish(dish: DishData) -> void:
 					set_hp_value(float(stats.max_hp), false)
 
 	for effect in dish.effects:
-		if effect != null:
+		if effect != null and (effect.skill_id == &"" or effect.skill_id == selected_skill_id):
 			effect.apply_to_unit(self)
 
 func grant_special_effect(effect_id: StringName, stacks: int = 1) -> void:
@@ -756,19 +844,19 @@ func play_base_attack_tween(target: Unit) -> void:
 	if "projectile_scene" in self and self.projectile_scene != null:
 		is_melee = false
 
-	var base_position := Vector2.ZERO
-	var lunge_position := Vector2.ZERO
+	var base_position := visual.position
+	var lunge_position := base_position
 
 	if is_melee:
 		var world_to_target := target.global_position - global_position
 		var dist := world_to_target.length()
 		var connect_dist := maxf(0.0, dist - 18.0)
-		lunge_position = world_to_target.normalized() * connect_dist if dist > 1.0 else Vector2.ZERO
+		lunge_position += world_to_target.normalized() * connect_dist if dist > 1.0 else Vector2.ZERO
 	else:
 		var direction_x := signf(target.global_position.x - global_position.x)
 		if direction_x == 0.0:
 			direction_x = 1.0
-		lunge_position = Vector2(direction_x * 12.0, 0.0)
+		lunge_position += Vector2(direction_x * 12.0, 0.0)
 
 	visual.position = base_position
 	_base_attack_tween = create_tween()

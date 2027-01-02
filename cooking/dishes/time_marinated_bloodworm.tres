@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="DishData" format=3 uid="uid://bc5hqrhoi8xsd"]
+
+[ext_resource type="Script" uid="uid://c28d5s6asb1ds" path="res://cooking/dishes/dish_data.gd" id="1_dish"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+[ext_resource type="Resource" path="res://cooking/ingredients/rare/blood_worm.tres" id="3_bloodworm"]
+[ext_resource type="Resource" path="res://cooking/ingredients/common/pouch_of_salt.tres" id="4_salt"]
+[ext_resource type="Resource" uid="uid://bj4ru7yyi3vl1" path="res://cooking/ingredients/common/pure_water.tres" id="5_water"]
+[ext_resource type="Resource" uid="uid://gx41q8tg6mph" path="res://cooking/apparatus/pot.tres" id="6_pot"]
+[ext_resource type="Texture2D" uid="uid://d1vjpptwfm2gd" path="res://cooking/ingredients/rare/blood_worm.png" id="7_icon"]
+[ext_resource type="Script" uid="uid://ce4aq53hpvslr" path="res://cooking/dishes/dish_effect.gd" id="8_effect"]
+[ext_resource type="Script" uid="uid://dadb04nqsjqbx" path="res://combat/tables/stat_modifier.gd" id="8_q787r"]
+[ext_resource type="Script" uid="uid://g5o771aoglct" path="res://cooking/dishes/skill_cooldown_reduction_dish_effect.gd" id="9_cooldown_effect"]
+
+[sub_resource type="Resource" id="Cooldown_WaterHammer"]
+script = ExtResource("9_cooldown_effect")
+description = "Each serving reduces Water Hammer's cooldown by 25%, up to a 90% total reduction."
+skill_id = &"water_hammer"
+
+[sub_resource type="Resource" id="Cooldown_Moisturized"]
+script = ExtResource("9_cooldown_effect")
+description = "Each serving reduces Moisturized's cooldown by 25%, up to a 90% total reduction."
+skill_id = &"moisturized"
+
+[sub_resource type="Resource" id="Cooldown_WaterJet"]
+script = ExtResource("9_cooldown_effect")
+description = "Each serving reduces Water Jet's cooldown by 25%, up to a 90% total reduction."
+skill_id = &"water_jet"
+
+[sub_resource type="Resource" id="Cooldown_WaterYouDoing"]
+script = ExtResource("9_cooldown_effect")
+description = "Each serving reduces Water You Doing's cooldown by 25%, up to a 90% total reduction."
+skill_id = &"water_you_doing"
+
+[sub_resource type="Resource" id="Cooldown_ISuck"]
+script = ExtResource("9_cooldown_effect")
+description = "Each serving reduces I Suck's siphon interval by 25%, up to a 90% total reduction."
+skill_id = &"i_suck"
+
+[resource]
+script = ExtResource("1_dish")
+uid = "time_marinated_bloodworm"
+display_name = "Time-Marinated Bloodworm"
+icon = ExtResource("7_icon")
+ingredients = Array[ExtResource("2_ingredient")]([ExtResource("3_bloodworm"), ExtResource("3_bloodworm"), ExtResource("3_bloodworm"), ExtResource("4_salt"), ExtResource("5_water")])
+unlocked_by_default = true
+feed_target_rule = 1
+effects = Array[ExtResource("8_effect")]([SubResource("Cooldown_WaterHammer"), SubResource("Cooldown_Moisturized"), SubResource("Cooldown_WaterJet"), SubResource("Cooldown_WaterYouDoing"), SubResource("Cooldown_ISuck")])
+upgrade_skill_id = &"water_hammer"
+upgrade_skill_ids = Array[StringName]([&"moisturized", &"water_jet", &"water_you_doing", &"i_suck"])
+upgrade_stackable = true
+upgrade_effect_description = "Each serving reduces the selected Talax ability's cooldown by 25%, up to a 90% total reduction."
+notes = "Choose a Talax active ability or I Suck. Each serving reduces its cooldown by 25%; other passive skills cannot be upgraded with this recipe."
+required_apparatus = ExtResource("6_pot")
+required_hero_id = &"talax"

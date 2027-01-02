@@ -19,6 +19,9 @@ enum Mode { BREACH_CLEAR, LANE_SHOOTER }
 @export var projectile_scale: float = 1.0
 @export var projectile_damage_multiplier: float = 1.0
 @export var lane_height: float = 96.0
+## Runtime identity and life state for this individual tower copy.
+@export_storage var instance_id: String = ""
+@export_storage var is_dead: bool = false
 ## Board-relative tuning used by data-driven projectile towers.
 @export var projectile_speed: float = 100.0
 @export var projectile_max_distance: float = 650.0

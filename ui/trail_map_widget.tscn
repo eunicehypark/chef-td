@@ -3,10 +3,10 @@
 [ext_resource type="Script" uid="uid://leu3d3hvsnic" path="res://ui/trail_map_widget.gd" id="1_trail_map"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_now_highlight"]
-content_margin_left = 6.0
-content_margin_top = 6.0
-content_margin_right = 6.0
-content_margin_bottom = 6.0
+content_margin_left = 4.0
+content_margin_top = 4.0
+content_margin_right = 4.0
+content_margin_bottom = 4.0
 bg_color = Color(0.18, 0.14, 0.06, 0.65)
 border_width_left = 2
 border_width_top = 2
@@ -19,10 +19,10 @@ corner_radius_bottom_right = 6
 corner_radius_bottom_left = 6
 
 [node name="TrailMapWidget" type="VBoxContainer" unique_id=1860183017]
-custom_minimum_size = Vector2(136, 0)
-custom_maximum_size = Vector2(200, -1)
+custom_minimum_size = Vector2(102, 0)
+custom_maximum_size = Vector2(150, -1)
 size_flags_vertical = 3
-theme_override_constants/separation = 6
+theme_override_constants/separation = 4
 script = ExtResource("1_trail_map")
 
 [node name="TitleLabel" type="Label" parent="." unique_id=2019961925]
@@ -38,7 +38,7 @@ alignment = 1
 
 [node name="EndPanel" type="Panel" parent="EndBox" unique_id=556680209]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 44)
+custom_minimum_size = Vector2(42, 33)
 layout_mode = 2
 size_flags_horizontal = 4
 
@@ -64,7 +64,7 @@ layout_mode = 2
 
 [node name="UpcomingScroll" type="ScrollContainer" parent="." unique_id=1518935787]
 unique_name_in_owner = true
-custom_maximum_size = Vector2(-1, 80)
+custom_maximum_size = Vector2(-1, 60)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
@@ -85,7 +85,7 @@ alignment = 1
 
 [node name="NowPanel" type="Panel" parent="NowHighlightBox/NowBox" unique_id=1739524302]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(56, 44)
+custom_minimum_size = Vector2(42, 33)
 layout_mode = 2
 size_flags_horizontal = 4
 
@@ -111,7 +111,7 @@ layout_mode = 2
 
 [node name="HistoryScroll" type="ScrollContainer" parent="." unique_id=1587809510]
 unique_name_in_owner = true
-custom_maximum_size = Vector2(-1, 80)
+custom_maximum_size = Vector2(-1, 60)
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0

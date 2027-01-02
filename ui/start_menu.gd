@@ -3,6 +3,7 @@ extends CanvasLayer
 
 signal start_run_requested
 signal tutorial_requested
+signal kitchen_mode_requested
 
 var _root: Control
 
@@ -41,10 +42,10 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	panel.offset_left = -404
-	panel.offset_top = -204
+	panel.offset_top = -260
 	panel.offset_right = -24
 	panel.offset_bottom = -24
-	panel.custom_minimum_size = Vector2(380, 180)
+	panel.custom_minimum_size = Vector2(380, 236)
 	panel.add_theme_stylebox_override("panel", _make_panel_style(Color(0.045, 0.13, 0.16, 1.0), Color(0.14, 0.76, 0.68, 1.0), 3))
 	_root.add_child(panel)
 
@@ -63,6 +64,10 @@ func _build_ui() -> void:
 	var start_button := _make_button("Start Run")
 	start_button.pressed.connect(func() -> void: start_run_requested.emit())
 	contents.add_child(start_button)
+
+	var kitchen_button := _make_button("Kitchen Mode (Prototype)")
+	kitchen_button.pressed.connect(func() -> void: kitchen_mode_requested.emit())
+	contents.add_child(kitchen_button)
 
 	var tutorial_button := _make_button("Tutorial")
 	tutorial_button.pressed.connect(func() -> void: tutorial_requested.emit())

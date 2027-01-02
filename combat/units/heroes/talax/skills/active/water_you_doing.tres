@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="SkillData" format=3 uid="uid://bfvdooyftpwra"]
 
 [ext_resource type="Script" uid="uid://bxewmiki06tf0" path="res://combat/units/heroes/skill_data.gd" id="1_skill"]
+[ext_resource type="Texture2D" uid="uid://d3fqeqkl4n4lu" path="res://combat/units/heroes/talax/skills/active/water_you_doing.png" id="1_xawhh"]
 
 [resource]
 script = ExtResource("1_skill")
@@ -8,6 +9,7 @@ display_name = "Water You Doing"
 skill_id = &"water_you_doing"
 behavior_id = &"water_you_doing"
 description = "Consume all water to stun and knock back enemies in front of Talax."
+icon = ExtResource("1_xawhh")
 target_shape = 1
 cooldown = 14.0
 damage = 0

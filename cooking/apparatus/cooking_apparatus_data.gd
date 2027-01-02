@@ -5,6 +5,7 @@ enum Kind {
 	POT,
 	SKILLET,
 	SKEWER,
+	VIAL,
 }
 
 @export var id: StringName = &""

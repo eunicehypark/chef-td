@@ -1,6 +1,10 @@
 class_name DishEffect
 extends Resource
 
+## Optional skill ID this effect belongs to when the dish is a skill upgrade.
+## Empty means the effect applies for ordinary dish use.
+@export var skill_id: StringName = &""
+
 ## Applies this reusable effect to an allied unit. Override in concrete effects.
 func apply_to_unit(_target: Unit) -> bool:
 	return false

@@ -1,0 +1,21 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://combat/units/towers/barry/barry_projectile.gd" id="1_barry_projectile"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_barracuda"]
+size = Vector2(148, 24)
+
+[node name="BarryProjectile" type="Area2D"]
+collision_layer = 0
+collision_mask = 4
+script = ExtResource("1_barry_projectile")
+speed = 720.0
+damage_type = 1
+pierce = 1000
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("RectangleShape2D_barracuda")
+
+[node name="BarryShape" type="Polygon2D" parent="."]
+color = Color(0.08, 0.66, 0.91, 1)
+polygon = PackedVector2Array(-74, 0, -65, -9, -44, -14, -15, -15, 18, -14, 48, -10, 69, -5, 78, 0, 69, 5, 48, 10, 18, 14, -15, 15, -44, 14, -65, 9)

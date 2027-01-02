@@ -11,6 +11,7 @@ extends Node
 @export var spawn_margin: float = 96.0
 @export var top_hud_margin: float = 56.0
 @export var side_padding: float = 24.0
+@export_range(0.5, 0.98, 0.01) var board_height_ratio: float = 0.9
 @export var slot_change_epsilon: float = 2.0
 
 var crystal: Crystal
@@ -109,26 +110,26 @@ func layout_in_rect(slot_rect: Rect2) -> void:
 
 	var eff_left := maxf(crystal_margin, crystal_col_width) + side_padding
 	var eff_right := spawn_margin + side_padding
-	var eff_top := side_padding
-	var eff_bottom := side_padding
-
 	# Do not manufacture a larger rect than the HUD supplied; that pushes the
 	# board beneath the side rails on tight viewports.
 	var usable_w := maxf(1.0, slot_rect.size.x - eff_left - eff_right)
-	var usable_h := maxf(1.0, slot_rect.size.y - eff_top - eff_bottom)
+	var usable_h := maxf(1.0, slot_rect.size.y * clampf(board_height_ratio, 0.5, 0.98))
 
-	var cell_px := maxf(1.0, floorf(minf(usable_w / float(maxi(1, board.cols)), usable_h / float(maxi(1, board.rows)))))
-	board.cell_size = Vector2(cell_px, cell_px)
+	var cell_width_px := maxf(1.0, floorf(minf(usable_w / float(maxi(1, board.cols)), usable_h / float(maxi(1, board.rows)))))
+	var cell_height_px := maxf(1.0, floorf(usable_h / float(maxi(1, board.rows))))
+	board.cell_size = Vector2(cell_width_px, cell_height_px)
 
 	var board_w := board.cols * board.cell_size.x
 	var board_h := board.rows * board.cell_size.y
 
 	var board_x := slot_rect.position.x + eff_left + maxf(0.0, (usable_w - board_w) * 0.5)
-	var board_y := slot_rect.position.y + eff_top + maxf(0.0, (usable_h - board_h) * 0.5)
+	var board_y := slot_rect.position.y + (slot_rect.size.y - board_h) * 0.5
 
 	board.global_position = Vector2(board_x, board_y)
 	if board.has_method("rebuild_grid"):
 		board.rebuild_grid()
+	if board.has_method("sync_unit_visual_sizes"):
+		board.sync_unit_visual_sizes()
 
 	_apply_drop_zone_rect(board.global_position, Vector2(board_w, board_h))
 
@@ -152,20 +153,24 @@ func layout(
 	var eff_right := maxf(side_padding + spawn_margin, right_reserve + spawn_margin)
 
 	var usable_w := maxf(1.0, viewport_size.x - eff_left - eff_right)
-	var usable_h := maxf(1.0, viewport_size.y - eff_top - eff_bottom)
+	var available_h := maxf(1.0, viewport_size.y - eff_top - eff_bottom)
+	var usable_h := maxf(1.0, available_h * clampf(board_height_ratio, 0.5, 0.98))
 
-	var cell_px := maxf(1.0, floorf(minf(usable_w / float(maxi(1, board.cols)), usable_h / float(maxi(1, board.rows)))))
-	board.cell_size = Vector2(cell_px, cell_px)
+	var cell_width_px := maxf(1.0, floorf(minf(usable_w / float(maxi(1, board.cols)), usable_h / float(maxi(1, board.rows)))))
+	var cell_height_px := maxf(1.0, floorf(usable_h / float(maxi(1, board.rows))))
+	board.cell_size = Vector2(cell_width_px, cell_height_px)
 
 	var board_w := board.cols * board.cell_size.x
 	var board_h := board.rows * board.cell_size.y
 
 	var board_x := eff_left + maxf(0.0, (usable_w - board_w) * 0.5)
-	var board_y := eff_top + maxf(0.0, (usable_h - board_h) * 0.5)
+	var board_y := eff_top + (available_h - board_h) * 0.5
 
 	board.global_position = Vector2(board_x, board_y)
 	if board.has_method("rebuild_grid"):
 		board.rebuild_grid()
+	if board.has_method("sync_unit_visual_sizes"):
+		board.sync_unit_visual_sizes()
 
 	_apply_drop_zone_rect(board.global_position, Vector2(board_w, board_h))
 

@@ -57,6 +57,32 @@ var _dev_item_panel: DevItemPanel
 var _start_menu: StartMenu
 var _tutorial_mode: TutorialDirector
 var _tutorial_run_active: bool = false
+var _kitchen_mode_active: bool = false
+var _kitchen_room: Node2D
+var _kitchen_wave_timer: Timer
+var _kitchen_reward_queue: Array[Dictionary] = []
+var _kitchen_reward_open: bool = false
+var _kitchen_wave_timer_paused_for_reward: bool = false
+var _kitchen_wave_time_remaining: float = 0.0
+var _kitchen_purifier_level: int = 0
+var _kitchen_purifier_batch_level: int = 0
+var _kitchen_twice_purified_water_unlocked: bool = false
+var _hidden_arena_layers: Array[Dictionary] = []
+var _kitchen_hidden_hero: Hero
+var _kitchen_hero_was_visible: bool = true
+var _kitchen_hero_was_combat_active: bool = false
+var _kitchen_hero_had_hero_group: bool = false
+var _kitchen_hero_had_heroes_group: bool = false
+var _kitchen_hero_hurtbox_was_monitorable: bool = true
+const KITCHEN_WAVE_INTERVAL_SECONDS := 120.0
+const BLOOD_WORM_INGREDIENT: IngredientData = preload("res://cooking/ingredients/rare/blood_worm.tres")
+@export_range(1, 20, 1) var kitchen_waves_per_lane_pair: int = 3
+const KITCHEN_START_TOWER_OPTIONS: Array[TowerData] = [
+	preload("res://combat/units/towers/pearly/pearly.tres"),
+	preload("res://combat/units/towers/pom/pom_tower.tres"),
+	preload("res://combat/units/towers/mixie/mixie.tres"),
+]
+var _kitchen_tower_choice_layer: CanvasLayer
 var _recipe_unlock_layer: CanvasLayer
 var _recipe_unlock_panel: PanelContainer
 var _recipe_unlock_rows: VBoxContainer
@@ -78,6 +104,11 @@ func get_hud() -> UIHud:
 	return _ui.hud if (_ui != null and _ui.hud != null) else ui_hud
 
 func _ready() -> void:
+	_kitchen_wave_timer = Timer.new()
+	_kitchen_wave_timer.name = "KitchenWaveTimer"
+	_kitchen_wave_timer.one_shot = true
+	add_child(_kitchen_wave_timer)
+	_kitchen_wave_timer.timeout.connect(_on_kitchen_wave_timer_timeout)
 	_bootstrap_ui()
 	_bind_board()
 	_bind_tooltip()
@@ -88,8 +119,55 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	if tooltip_controller != null:
 		tooltip_controller.tick()
+	if (
+		_kitchen_mode_active
+		and board != null
+		and cooking_controller != null
+		and cooking_controller.is_feeding
+		and board.phase == Board.Phase.COMBAT
+	):
+		var feed_world_pos := board.get_global_mouse_position()
+		var feed_target := cooking_controller.find_feed_target_at_world_pos(feed_world_pos)
+		board.update_feed_ghost(cooking_controller.pending_feed_dish, feed_world_pos, feed_target)
+	if _kitchen_mode_active and _get_kitchen_wave_time_left() > 0.0:
+		var hud := get_hud()
+		if hud != null and hud.phase_label != null:
+			var phase_name := run_state.phase if run_state != null else "Combat"
+			hud.phase_label.text = "%s · Next wave in %ds" % [phase_name, ceili(_get_kitchen_wave_time_left())]
+	_poll_kitchen_wave_clear_state()
+
+func _poll_kitchen_wave_clear_state() -> void:
+	if not _kitchen_mode_active or _kitchen_reward_open or combat_controller == null or combat_controller.wave_spawner == null:
+		return
+	var spawner := combat_controller.wave_spawner
+	if not spawner.are_wave_enemies_cleared():
+		return
+	var hud := get_hud()
+	if hud == null or hud.start_wave_button == null or not hud.start_wave_button.disabled:
+		return
+	if hud.start_wave_button is Button and (hud.start_wave_button as Button).text == "In Wave":
+		_on_kitchen_wave_enemies_cleared(spawner.wave)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _kitchen_mode_active and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_C:
+		if cooking_controller != null and cooking_controller.is_feeding:
+			get_viewport().set_input_as_handled()
+			return
+		if _kitchen_room != null and _kitchen_room.has_method("is_kitchen_modal_open") and bool(_kitchen_room.call("is_kitchen_modal_open")):
+			get_viewport().set_input_as_handled()
+			return
+		if _kitchen_room == null:
+			_open_kitchen_room()
+		else:
+			_on_kitchen_arena_door_entered()
+		get_viewport().set_input_as_handled()
+		return
+
+	if _kitchen_mode_active and _kitchen_room == null and event.is_action_pressed("ui_cancel"):
+		_open_kitchen_room()
+		get_viewport().set_input_as_handled()
+		return
+
 	if _start_menu != null and _start_menu.visible:
 		return
 
@@ -427,12 +505,14 @@ func _create_start_screens() -> void:
 	add_child(_start_menu)
 	_start_menu.start_run_requested.connect(_on_start_run_requested)
 	_start_menu.tutorial_requested.connect(_on_tutorial_requested)
+	_start_menu.kitchen_mode_requested.connect(_on_kitchen_mode_requested)
 
 	_tutorial_mode = TutorialDirector.new()
 	_tutorial_mode.name = "TutorialDirector"
 	add_child(_tutorial_mode)
 
 func _on_start_run_requested() -> void:
+	_kitchen_mode_active = false
 	if _start_menu != null:
 		_start_menu.hide_menu()
 	if _tutorial_mode != null:
@@ -440,10 +520,419 @@ func _on_start_run_requested() -> void:
 	_perform_full_reset()
 
 func _on_tutorial_requested() -> void:
+	_kitchen_mode_active = false
 	if _start_menu != null:
 		_start_menu.hide_menu()
 	if _tutorial_mode != null:
 		_tutorial_mode.start_tutorial(self)
+
+func _on_kitchen_mode_requested() -> void:
+	if _tutorial_mode != null:
+		_tutorial_mode.stop_tutorial()
+	_show_kitchen_start_tower_choice()
+
+func _show_kitchen_start_tower_choice() -> void:
+	if _kitchen_tower_choice_layer != null and is_instance_valid(_kitchen_tower_choice_layer):
+		_kitchen_tower_choice_layer.queue_free()
+	_kitchen_tower_choice_layer = CanvasLayer.new()
+	_kitchen_tower_choice_layer.name = "KitchenStartingTowerChoice"
+	_kitchen_tower_choice_layer.layer = 110
+	add_child(_kitchen_tower_choice_layer)
+
+	var backdrop := ColorRect.new()
+	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	backdrop.color = Color(0.015, 0.025, 0.035, 0.78)
+	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
+	_kitchen_tower_choice_layer.add_child(backdrop)
+
+	var panel := PanelContainer.new()
+	panel.set_anchors_preset(Control.PRESET_CENTER)
+	panel.position = Vector2(-390, -205)
+	panel.custom_minimum_size = Vector2(780, 410)
+	backdrop.add_child(panel)
+
+	var margin := MarginContainer.new()
+	for side in ["left", "right"]:
+		margin.add_theme_constant_override("margin_%s" % side, 22)
+	for side in ["top", "bottom"]:
+		margin.add_theme_constant_override("margin_%s" % side, 18)
+	panel.add_child(margin)
+	var stack := VBoxContainer.new()
+	stack.add_theme_constant_override("separation", 16)
+	margin.add_child(stack)
+	var heading := Label.new()
+	heading.text = "CHOOSE YOUR STARTING TOWER"
+	heading.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	heading.add_theme_font_size_override("font_size", 24)
+	stack.add_child(heading)
+	var subtitle := Label.new()
+	subtitle.text = "Your choice starts deployed in the center lane."
+	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	stack.add_child(subtitle)
+	var choices := HBoxContainer.new()
+	choices.add_theme_constant_override("separation", 12)
+	choices.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stack.add_child(choices)
+
+	for tower in KITCHEN_START_TOWER_OPTIONS:
+		if tower == null:
+			continue
+		var choice := Button.new()
+		choice.custom_minimum_size = Vector2(225, 270)
+		choice.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		choice.tooltip_text = tower.description
+		var contents := VBoxContainer.new()
+		contents.mouse_filter = Control.MOUSE_FILTER_PASS
+		contents.add_theme_constant_override("separation", 9)
+		contents.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		choice.add_child(contents)
+		var icon := TextureRect.new()
+		icon.custom_minimum_size = Vector2(94, 94)
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture = tower.icon
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		contents.add_child(icon)
+		var name_label := Label.new()
+		name_label.text = tower.display_name
+		name_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_label.add_theme_font_size_override("font_size", 20)
+		contents.add_child(name_label)
+		var description := Label.new()
+		description.text = tower.description
+		description.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		description.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		description.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		contents.add_child(description)
+		var choose_label := Label.new()
+		choose_label.text = "SELECT"
+		choose_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		choose_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		contents.add_child(choose_label)
+		choice.pressed.connect(_begin_kitchen_mode.bind(tower))
+		choices.add_child(choice)
+
+func _begin_kitchen_mode(starting_tower: TowerData) -> void:
+	if _kitchen_tower_choice_layer != null and is_instance_valid(_kitchen_tower_choice_layer):
+		_kitchen_tower_choice_layer.queue_free()
+	_kitchen_tower_choice_layer = null
+	_tutorial_run_active = false
+	_kitchen_mode_active = true
+	_kitchen_reward_queue.clear()
+	_kitchen_reward_open = false
+	_kitchen_wave_timer_paused_for_reward = false
+	_kitchen_wave_time_remaining = 0.0
+	_kitchen_purifier_level = 0
+	_kitchen_purifier_batch_level = 0
+	_kitchen_twice_purified_water_unlocked = false
+	if _start_menu != null:
+		_start_menu.hide_menu()
+	_perform_full_reset()
+	if board != null:
+		var center_row := floori(float(board.rows) / 2.0)
+		board.set_unlocked_lane_rows([center_row])
+	if board != null and starting_tower != null:
+		board.clear_run_towers()
+		if board.add_tower_to_inventory(starting_tower):
+			board.place_tower_at_row(0, floori(float(board.rows) / 2.0))
+	if trail_controller != null:
+		trail_controller.event_weight = 0.0
+		trail_controller.combat_weight = 1.0
+		trail_controller.roll_next_column()
+	_open_kitchen_room()
+	# The startup recipe notice is created during the reset while MainGame is
+	# still under the arena scene. Keep it above the kitchen after that scene hides.
+	if _recipe_unlock_layer != null and is_instance_valid(_recipe_unlock_layer):
+		var popup_parent := _recipe_unlock_layer.get_parent()
+		if popup_parent != null:
+			popup_parent.remove_child(_recipe_unlock_layer)
+		get_tree().root.add_child(_recipe_unlock_layer)
+	_start_kitchen_wave_timer(KITCHEN_WAVE_INTERVAL_SECONDS)
+	_sync_hud_status("Next wave in 120 seconds", true, "Start Wave", _get_trail_display_step())
+
+func _on_kitchen_wave_spawns_finished(wave_number: int) -> void:
+	if not _kitchen_mode_active or _kitchen_wave_timer == null:
+		return
+	if board != null:
+		var center_row := floori(float(board.rows) / 2.0)
+		var unlock_distance := mini(floori(float(board.rows) / 2.0), floori(float(wave_number) / float(maxi(1, kitchen_waves_per_lane_pair))))
+		var open_rows: Array[int] = [center_row]
+		for distance in range(1, unlock_distance + 1):
+			open_rows.append(center_row - distance)
+			if center_row + distance < board.rows:
+				open_rows.append(center_row + distance)
+		board.set_unlocked_lane_rows(open_rows)
+	if trail_controller != null:
+		var was_boss := false
+		if combat_controller != null and combat_controller.wave_spawner != null:
+			var kind := combat_controller.wave_spawner.current_wave_type
+			was_boss = kind == WaveSpawner.WaveType.BOSS or kind == WaveSpawner.WaveType.FINAL_BOSS
+		if not was_boss:
+			var next_kind := trail_controller.advance_after_beat(false)
+			if combat_controller != null and combat_controller.wave_spawner != null:
+				trail_controller.prepare_wave_spawner(combat_controller.wave_spawner, next_kind)
+	_start_kitchen_wave_timer(KITCHEN_WAVE_INTERVAL_SECONDS)
+	if run_state != null:
+		run_state.set_phase("Combat", _get_trail_display_step())
+	_sync_hud_status("Wave active · next wave in 120 seconds", false, "In Wave", _get_trail_display_step())
+
+func _on_kitchen_wave_enemies_cleared(_wave_number: int) -> void:
+	if not _kitchen_mode_active or _kitchen_reward_open or board == null or board.game_over:
+		return
+	var seconds_left := ceili(_get_kitchen_wave_time_left()) if _get_kitchen_wave_time_left() > 0.0 else 0
+	var status := "Next wave in %d seconds" % seconds_left if seconds_left > 0 else "Next wave starting"
+	_sync_hud_status(status, true, "Start Wave", _get_trail_display_step())
+
+func _on_kitchen_wave_timer_timeout() -> void:
+	if _kitchen_reward_open:
+		_kitchen_wave_timer_paused_for_reward = true
+		_kitchen_wave_time_remaining = 0.0
+		return
+	if not _kitchen_mode_active or board == null or board.game_over or combat_controller == null:
+		return
+	var started_wave := combat_controller.enter_combat_phase()
+	if started_wave <= 0:
+		_kitchen_wave_timer.start(1.0)
+		return
+	if _kitchen_room != null:
+		_set_kitchen_hero_present(false)
+	if run_state != null:
+		run_state.set_phase("Combat", _get_trail_display_step())
+
+func _start_kitchen_wave_timer(seconds: float) -> void:
+	if _kitchen_wave_timer == null:
+		return
+	if _kitchen_reward_open or _kitchen_wave_timer_paused_for_reward:
+		_kitchen_wave_timer_paused_for_reward = true
+		_kitchen_wave_time_remaining = maxf(0.0, seconds)
+		_kitchen_wave_timer.stop()
+		return
+	_kitchen_wave_timer.start(maxf(0.0, seconds))
+
+func _pause_kitchen_wave_timer_for_reward() -> void:
+	if _kitchen_wave_timer_paused_for_reward:
+		return
+	_kitchen_wave_timer_paused_for_reward = true
+	_kitchen_wave_time_remaining = _kitchen_wave_timer.time_left if _kitchen_wave_timer != null else 0.0
+	if _kitchen_wave_timer != null:
+		_kitchen_wave_timer.stop()
+
+func _resume_kitchen_wave_timer_after_reward() -> void:
+	if not _kitchen_wave_timer_paused_for_reward:
+		return
+	var seconds := _kitchen_wave_time_remaining
+	_kitchen_wave_timer_paused_for_reward = false
+	_kitchen_wave_time_remaining = 0.0
+	if seconds > 0.0 and _kitchen_wave_timer != null:
+		_kitchen_wave_timer.start(seconds)
+
+func _get_kitchen_wave_time_left() -> float:
+	if _kitchen_wave_timer_paused_for_reward:
+		return _kitchen_wave_time_remaining
+	return _kitchen_wave_timer.time_left if _kitchen_wave_timer != null else 0.0
+
+func _on_kitchen_mode_wave_cleared(completed_wave: int) -> void:
+	var completed_type := WaveSpawner.WaveType.BASIC
+	if trail_controller != null and combat_controller != null and combat_controller.wave_spawner != null:
+		var kind := combat_controller.wave_spawner.current_wave_type
+		completed_type = kind
+		if kind == WaveSpawner.WaveType.BOSS or kind == WaveSpawner.WaveType.FINAL_BOSS:
+			var next_kind := trail_controller.on_boss_cleared()
+			trail_controller.prepare_wave_spawner(combat_controller.wave_spawner, next_kind)
+	if run_state != null:
+		run_state.set_phase("Combat", completed_wave)
+	if board != null and not board.game_over:
+		board.set_phase(Board.Phase.COMBAT)
+	if _kitchen_room != null:
+		_set_kitchen_hero_present(false)
+	if skill_bar != null:
+		skill_bar.set_skills_enabled(true)
+	_kitchen_reward_queue.append({"wave": completed_wave, "type": completed_type})
+	_show_next_kitchen_reward()
+
+func _show_next_kitchen_reward() -> void:
+	if not _kitchen_mode_active or _kitchen_reward_open or _kitchen_reward_queue.is_empty():
+		return
+	var reward: Dictionary = _kitchen_reward_queue.pop_front()
+	var wave_number := int(reward.get("wave", 0))
+	var wave_type := int(reward.get("type", WaveSpawner.WaveType.BASIC))
+	var on_closed := func() -> void:
+		_kitchen_reward_open = false
+		if _kitchen_reward_queue.is_empty():
+			_resume_kitchen_wave_timer_after_reward()
+		var seconds_left := ceili(_get_kitchen_wave_time_left()) if _get_kitchen_wave_time_left() > 0.0 else 0
+		var status := "Next wave in %d seconds" % seconds_left if seconds_left > 0 else "Next wave starting"
+		_sync_hud_status(status, true, "Start Wave", _get_trail_display_step())
+		call_deferred("_show_next_kitchen_reward")
+	_kitchen_reward_open = true
+	_pause_kitchen_wave_timer_for_reward()
+	if _open_battle_reward_draft(wave_number, wave_type, on_closed):
+		return
+	else:
+		_kitchen_reward_open = false
+		if _kitchen_reward_queue.is_empty():
+			_resume_kitchen_wave_timer_after_reward()
+		var seconds_left := ceili(_get_kitchen_wave_time_left()) if _get_kitchen_wave_time_left() > 0.0 else 0
+		var status := "Next wave in %d seconds" % seconds_left if seconds_left > 0 else "Next wave starting"
+		_sync_hud_status(status, true, "Start Wave", _get_trail_display_step())
+		call_deferred("_show_next_kitchen_reward")
+
+func _open_kitchen_room() -> void:
+	if _kitchen_room != null and is_instance_valid(_kitchen_room):
+		_kitchen_room.queue_free()
+	_kitchen_room = load("res://kitchen/kitchen_room.tscn").instantiate() as Node2D
+	if _kitchen_room == null:
+		push_error("[MainGame] Could not load kitchen room.")
+		return
+	_kitchen_room.name = "KitchenRoom"
+	_set_kitchen_hero_present(false)
+	get_tree().root.add_child(_kitchen_room)
+	_kitchen_room.set_meta("main_game", self)
+	if _kitchen_room.has_method("place_player_at_door"):
+		_kitchen_room.call("place_player_at_door")
+	if _kitchen_room.has_signal(&"arena_door_entered"):
+		_kitchen_room.connect(&"arena_door_entered", Callable(self, "_on_kitchen_arena_door_entered"))
+	_set_arena_scene_visible(false)
+
+func _on_kitchen_arena_door_entered() -> void:
+	if _kitchen_room != null and is_instance_valid(_kitchen_room):
+		_kitchen_room.queue_free()
+	_kitchen_room = null
+	_set_kitchen_hero_present(true)
+	_set_arena_scene_visible(true)
+
+func _set_kitchen_hero_present(present: bool) -> void:
+	if present:
+		if _kitchen_hidden_hero == null or not is_instance_valid(_kitchen_hidden_hero):
+			_kitchen_hidden_hero = null
+			return
+		var restore_hero := _kitchen_hidden_hero
+		restore_hero.visible = _kitchen_hero_was_visible
+		if _kitchen_hero_had_hero_group:
+			restore_hero.add_to_group(&"hero")
+		if _kitchen_hero_had_heroes_group:
+			restore_hero.add_to_group(&"heroes")
+		var restore_hurtbox := restore_hero.get_node_or_null("HurtboxArea") as Area2D
+		if restore_hurtbox != null:
+			restore_hurtbox.monitorable = _kitchen_hero_hurtbox_was_monitorable
+		var resume_combat := board.phase == Board.Phase.COMBAT if board != null else _kitchen_hero_was_combat_active
+		restore_hero.set_combat_active(resume_combat)
+		_kitchen_hidden_hero = null
+		return
+
+	if _kitchen_hidden_hero != null and is_instance_valid(_kitchen_hidden_hero):
+		_kitchen_hidden_hero.visible = false
+		_kitchen_hidden_hero.set_combat_active(false)
+		_kitchen_hidden_hero.remove_from_group(&"hero")
+		_kitchen_hidden_hero.remove_from_group(&"heroes")
+		var hidden_hurtbox := _kitchen_hidden_hero.get_node_or_null("HurtboxArea") as Area2D
+		if hidden_hurtbox != null:
+			hidden_hurtbox.monitorable = false
+		return
+
+	var arena_hero := _get_hero_target() as Hero
+	if arena_hero == null:
+		return
+	_kitchen_hidden_hero = arena_hero
+	_kitchen_hero_was_visible = arena_hero.visible
+	_kitchen_hero_was_combat_active = arena_hero.active_combat
+	_kitchen_hero_had_hero_group = arena_hero.is_in_group(&"hero")
+	_kitchen_hero_had_heroes_group = arena_hero.is_in_group(&"heroes")
+	var arena_hurtbox := arena_hero.get_node_or_null("HurtboxArea") as Area2D
+	_kitchen_hero_hurtbox_was_monitorable = arena_hurtbox.monitorable if arena_hurtbox != null else true
+	arena_hero.visible = false
+	arena_hero.set_combat_active(false)
+	arena_hero.remove_from_group(&"hero")
+	arena_hero.remove_from_group(&"heroes")
+	if arena_hurtbox != null:
+		arena_hurtbox.monitorable = false
+
+func _set_arena_scene_visible(is_visible: bool) -> void:
+	var arena_scene := get_tree().current_scene as CanvasItem
+	if arena_scene != null:
+		arena_scene.visible = is_visible
+		if is_visible:
+			for entry in _hidden_arena_layers:
+				var layer_node := arena_scene.get_node_or_null(NodePath(str(entry.get("path", ""))))
+				if layer_node is CanvasLayer:
+					(layer_node as CanvasLayer).visible = bool(entry.get("visible", true))
+			_hidden_arena_layers.clear()
+		else:
+			_hidden_arena_layers.clear()
+			for node in arena_scene.find_children("*", "CanvasLayer", true, false):
+				var layer := node as CanvasLayer
+				if layer == null:
+					continue
+				_hidden_arena_layers.append({
+					"path": str(arena_scene.get_path_to(layer)),
+					"visible": layer.visible,
+				})
+				layer.visible = false
+
+func get_kitchen_wave_status() -> String:
+	var spawner: WaveSpawner = combat_controller.wave_spawner if combat_controller != null else null
+	if _get_kitchen_wave_time_left() > 0.0:
+		var upcoming_wave := (spawner.wave + 1) if spawner != null else 1
+		return "NEXT WAVE %d · %02dS" % [upcoming_wave, ceili(_get_kitchen_wave_time_left())]
+	if spawner == null or spawner.wave <= 0:
+		return "FIRST WAVE IN 120S"
+	if spawner.remaining_to_spawn > 0:
+		return "WAVE %d · SPAWNING" % spawner.wave
+	return "WAVE %d · FIGHTING" % spawner.wave
+
+func get_kitchen_purifier_bubble_rate() -> int:
+	return 5 * (1 + _kitchen_purifier_level)
+
+func get_kitchen_purifier_level() -> int:
+	return _kitchen_purifier_level
+
+func get_kitchen_purifier_batch_level() -> int:
+	return _kitchen_purifier_batch_level
+
+func get_kitchen_purifier_batch_size() -> int:
+	return 1 + _kitchen_purifier_batch_level
+
+func is_kitchen_twice_purified_water_unlocked() -> bool:
+	return _kitchen_twice_purified_water_unlocked
+
+func purchase_kitchen_twice_purified_water_unlock() -> bool:
+	if not _kitchen_mode_active or _kitchen_twice_purified_water_unlocked or run_state == null or run_state.ingredient_pouch == null or cooking_controller == null:
+		return false
+	var pure_water := load("res://cooking/ingredients/common/pure_water.tres") as IngredientData
+	var recipe := load("res://cooking/dishes/twice_purified_water_recipe.tres") as DishData
+	if pure_water == null or recipe == null or run_state.ingredient_pouch.count_for(pure_water) < 10:
+		return false
+	if not run_state.ingredient_pouch.consume_item(pure_water, 10):
+		return false
+	if not cooking_controller.unlock_recipe(recipe, false):
+		run_state.ingredient_pouch.add_item(pure_water, 10)
+		return false
+	_kitchen_twice_purified_water_unlocked = true
+	return true
+
+func purchase_kitchen_purifier_upgrade() -> bool:
+	if not _kitchen_mode_active or run_state == null or run_state.ingredient_pouch == null:
+		return false
+	var pure_water := load("res://cooking/ingredients/common/pure_water.tres") as IngredientData
+	if pure_water == null or not run_state.ingredient_pouch.consume_item(pure_water, 1):
+		return false
+	_kitchen_purifier_level += 1
+	return true
+
+func purchase_kitchen_purifier_batch_upgrade() -> bool:
+	if not _kitchen_mode_active or run_state == null or run_state.ingredient_pouch == null:
+		return false
+	var pure_water := load("res://cooking/ingredients/common/pure_water.tres") as IngredientData
+	if pure_water == null or not run_state.ingredient_pouch.consume_item(pure_water, 1):
+		return false
+	_kitchen_purifier_batch_level += 1
+	return true
+
+func _exit_tree() -> void:
+	if _kitchen_room != null and is_instance_valid(_kitchen_room):
+		_kitchen_room.queue_free()
+	_kitchen_room = null
 
 func start_tutorial_run() -> void:
 	_perform_full_reset(true)
@@ -614,6 +1103,13 @@ func _perform_full_reset(tutorial_run: bool = false) -> void:
 	if not tutorial_run and _tutorial_mode != null and _tutorial_mode.is_running():
 		_tutorial_mode.stop_tutorial()
 	_tutorial_run_active = tutorial_run
+	if skill_bar != null:
+		skill_bar.allow_skill_actions_during_combat = _kitchen_mode_active and not tutorial_run
+		skill_bar.refresh_labels()
+	if board != null:
+		board.allow_tower_adjustments_during_combat = _kitchen_mode_active and not tutorial_run
+	if combat_controller != null and combat_controller.wave_spawner != null:
+		combat_controller.wave_spawner.trail_controls_boss_schedule = _kitchen_mode_active and not tutorial_run
 
 	_awaiting_wave_continue = false
 	_pending_trail_kind = -1
@@ -793,15 +1289,35 @@ func _set_overlay_visible(target: CanvasLayer, is_open: bool) -> void:
 	target.visible = is_open
 
 func _bind_hud_hero(hero: Node) -> void:
+	var hero_node := hero as Hero
+	if hero_node == null:
+		var target_hud := get_hud()
+		if target_hud == null:
+			return
+		StageBootstrapper.unbind_hero(target_hud)
+		return
+	if hero_node is Talax:
+		var water_spent_cb := Callable(self, "_on_talax_water_spent")
+		if not (hero_node as Talax).water_spent.is_connected(water_spent_cb):
+			(hero_node as Talax).water_spent.connect(water_spent_cb)
 	var target_hud := get_hud()
 	if target_hud == null:
 		return
-	var hero_node := hero as Hero
-	if hero_node == null:
-		StageBootstrapper.unbind_hero(target_hud)
-		return
 	_sync_hero_portraits(hero_node)
 	StageBootstrapper.bind_hero(target_hud, hero_node)
+
+func _on_talax_water_spent(amount: float) -> void:
+	if combat_controller == null or combat_controller.drop_controller == null:
+		return
+	var talax := _get_hero_target() as Talax
+	var world_position := talax.global_position if talax != null and is_instance_valid(talax) else Vector2.INF
+	combat_controller.drop_controller.roll_per_unit_ingredient_drop(
+		amount,
+		BLOOD_WORM_INGREDIENT,
+		0.005,
+		"Talax Water",
+		world_position
+	)
 
 func _setup_board_and_entities() -> void:
 	if cooking_controller != null:
@@ -900,7 +1416,8 @@ func _sync_hud_status(phase_text: String, button_enabled: bool, button_label: St
 	target_hud.set_wave_phase(effective_wave, phase_text)
 	target_hud.set_start_wave_enabled(button_enabled, button_label)
 	if target_hud.feed_button != null:
-		target_hud.feed_button.disabled = _awaiting_wave_continue or board == null or board.game_over or board.phase != Board.Phase.SETUP
+		var kitchen_feed_allowed := _kitchen_mode_active and board != null and not board.game_over
+		target_hud.feed_button.disabled = _awaiting_wave_continue or board == null or board.game_over or (board.phase != Board.Phase.SETUP and not kitchen_feed_allowed)
 
 func _sync_hud_defaults() -> void:
 	var target_hud := get_hud()
@@ -965,6 +1482,10 @@ func _on_cook_pressed() -> void:
 		return
 	if _tutorial_run_active and _tutorial_mode != null and not _tutorial_mode.allow_control(&"cook"):
 		return
+	if _kitchen_mode_active:
+		if _kitchen_room == null:
+			_open_kitchen_room()
+		return
 	_release_button_focus()
 	if setup_controller != null:
 		setup_controller.toggle_cooking_window()
@@ -983,6 +1504,22 @@ func _on_cook_pressed() -> void:
 		_tutorial_mode.on_cooking_window_changed(cooking_window.visible)
 
 func _on_feed_pressed() -> void:
+	if _kitchen_mode_active:
+		if _awaiting_wave_continue or board == null or board.game_over:
+			return
+		if _kitchen_room != null:
+			if _kitchen_room.has_method("is_kitchen_modal_open") and bool(_kitchen_room.call("is_kitchen_modal_open")):
+				return
+			_on_kitchen_arena_door_entered()
+		_release_button_focus()
+		if feed_inventory_window == null:
+			return
+		_set_overlay_visible(feed_inventory_window, not feed_inventory_window.visible)
+		if feed_inventory_window.visible:
+			feed_inventory_window.open_window()
+		else:
+			feed_inventory_window.close_window()
+		return
 	if _awaiting_wave_continue or board == null or board.game_over or board.phase != Board.Phase.SETUP:
 		return
 	if _tutorial_run_active and _tutorial_mode != null and not _tutorial_mode.allow_control(&"feed"):
@@ -1033,6 +1570,13 @@ func _on_start_wave_pressed() -> void:
 		return
 	_release_button_focus()
 	if board != null and board.game_over:
+		return
+	if _kitchen_mode_active:
+		if _kitchen_reward_open:
+			return
+		if _kitchen_wave_timer != null and _kitchen_wave_timer.time_left > 0.0:
+			_kitchen_wave_timer.stop()
+			_on_kitchen_wave_timer_timeout()
 		return
 
 	if _awaiting_wave_continue:
@@ -1128,6 +1672,12 @@ func _on_start_wave_pressed() -> void:
 
 	_wave_ingredient_drops.clear()
 	if combat_controller != null:
+		var manual_wave_type := target_hud.consume_next_wave_type_override() if target_hud != null else -1
+		var spawner := combat_controller.wave_spawner
+		if manual_wave_type >= 0 and spawner != null:
+			var scheduled_type := spawner.pending_wave_type_override as WaveSpawner.WaveType
+			if scheduled_type != WaveSpawner.WaveType.BOSS and scheduled_type != WaveSpawner.WaveType.FINAL_BOSS:
+				spawner.set_next_wave_type(manual_wave_type as WaveSpawner.WaveType)
 		var started_wave := combat_controller.enter_combat_phase()
 		if started_wave <= 0:
 			push_warning("[MainGame] WaveSpawner returned %d; staying in %s." % [started_wave, run_state.phase])
@@ -1231,6 +1781,9 @@ func _on_combat_wave_started(_wave_number: int) -> void:
 
 func _on_combat_wave_cleared(completed_wave: int) -> void:
 	if board != null and board.game_over:
+		return
+	if _kitchen_mode_active:
+		_on_kitchen_mode_wave_cleared(completed_wave)
 		return
 	if combat_controller != null:
 		combat_controller.stop_combat(true)
@@ -1336,6 +1889,8 @@ func _open_battle_reward_draft(completed_wave: int, wave_type: int, on_closed: C
 	var drop_controller: DropController = combat_controller.drop_controller if combat_controller != null else null
 	if reward_controller == null or drop_controller == null:
 		return false
+	if board != null:
+		board.normalize_tower_inventory()
 
 	if drop_controller.ingredient_drop_table == null:
 		drop_controller.ingredient_drop_table = load("res://cooking/ingredients/base_ingredient_drop_table.tres") as IngredientDropTable
@@ -1372,7 +1927,7 @@ func _open_battle_reward_draft(completed_wave: int, wave_type: int, on_closed: C
 			var fallback_rng := RandomNumberGenerator.new()
 			fallback_rng.randomize()
 			var fallback_tower := drop_controller.tower_drop_table.roll_drop(fallback_rng, tier)
-			if fallback_tower != null:
+			if fallback_tower != null and (board == null or not board.has_tower_type(fallback_tower)):
 				entries.append({
 					"kind": "tower",
 					"tier": "boss" if tier == Enemy.EnemyTier.BOSS else ("elite" if tier == Enemy.EnemyTier.ELITE else "normal"),
@@ -1406,12 +1961,26 @@ func _open_battle_reward_draft(completed_wave: int, wave_type: int, on_closed: C
 	if entries.is_empty():
 		return false
 
+	if _kitchen_mode_active:
+		var reward_parent := reward_controller.get_parent()
+		if reward_parent != get_tree().root:
+			if reward_parent != null:
+				reward_parent.remove_child(reward_controller)
+			get_tree().root.add_child(reward_controller)
+	var effective_on_closed := on_closed
+	if _kitchen_mode_active:
+		effective_on_closed = func() -> void:
+			if is_instance_valid(reward_controller) and reward_controller.get_parent() == get_tree().root:
+				get_tree().root.remove_child(reward_controller)
+				add_child(reward_controller)
+			if on_closed.is_valid():
+				on_closed.call()
 	reward_controller.set_option_context({"in_run": true, "inventory_full": tower_inventory_full})
 	reward_controller.open_drop_draft(
 		"%s Reward (Wave %d)" % [wave_label, completed_wave],
 		entries,
 		func(entry: Dictionary) -> void: drop_controller.apply_draft_entry(entry),
-		on_closed,
+		effective_on_closed,
 		false
 	)
 	return true
@@ -1763,8 +2332,8 @@ func _show_wave_recap(completed_wave: int, _held_step: int) -> void:
 func _ingredient_drop_tooltip(ingredient: IngredientData) -> String:
 	if ingredient == null:
 		return ""
-	var name := ingredient.display_name if ingredient.display_name.strip_edges() != "" else String(ingredient.id)
-	return name if ingredient.description.strip_edges() == "" else "%s\n%s" % [name, ingredient.description]
+	var ingredient_name := ingredient.display_name if ingredient.display_name.strip_edges() != "" else String(ingredient.id)
+	return ingredient_name if ingredient.description.strip_edges() == "" else "%s\n%s" % [ingredient_name, ingredient.description]
 
 func _close_recipe_unlock_panel() -> void:
 	var should_continue := _continue_after_recap_close
@@ -1795,8 +2364,7 @@ func _on_controller_feed_mode_changed(active: bool, dish: DishData) -> void:
 		_sync_hud_status(run_state.phase, bool(state["enabled"]), String(state["label"]), _get_trail_display_step())
 
 func _on_dish_fed(dish: DishData, target: Node) -> void:
-	if dish != null and dish.upgrade_skill_id != &"" and target is Hero and skill_bar != null:
-		skill_bar.unlock_skill_by_id(dish.upgrade_skill_id)
+	if dish != null and dish.is_skill_upgrade_dish() and target is Hero:
 		if target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)) and cooking_controller != null:
 			cooking_controller.unlock_recipe(dish, false, target)
 	if _tutorial_run_active and _tutorial_mode != null:

@@ -15,6 +15,8 @@ signal skill_inspect_requested(skill: SkillData, is_passive: bool)
 @export var active_skills: Array[SkillData] = []
 ## Passive skills bound to slots `0..3` (`1`, `2`, `3`, `4`).
 @export var passive_skills: Array[SkillData] = []
+## Allows prepared dish upgrades to be applied while combat is active in Kitchen Mode.
+var allow_skill_actions_during_combat: bool = false
 
 ## Node names searched when adopting pre-built active skill buttons.
 @export var active_button_names: PackedStringArray = ["SkillQ", "SkillW", "SkillE", "SkillR"]
@@ -116,8 +118,11 @@ func _is_skill_unlocked(skill: SkillData) -> bool:
 func _can_unlock_skill(skill: SkillData) -> bool:
 	return skill != null and not _is_skill_unlocked(skill) and _unlock_pouch != null and _unlock_ingredient != null and _unlock_pouch.count_for(_unlock_ingredient) > 0
 
+func _skill_action_phase_allowed() -> bool:
+	return board != null and (board.phase == Board.Phase.SETUP or (allow_skill_actions_during_combat and board.phase == Board.Phase.COMBAT))
+
 func _unlock_skill(skill: SkillData) -> bool:
-	if skill == null or _is_skill_unlocked(skill) or board == null or board.phase != Board.Phase.SETUP:
+	if skill == null or _is_skill_unlocked(skill) or not _skill_action_phase_allowed():
 		return false
 	var key := _skill_key(skill)
 	if key == &"":
@@ -200,12 +205,20 @@ func _set_cooldown(slot: int, skill: SkillData, value: float) -> void:
 	if slot >= 0 and slot < cooldowns.size():
 		cooldowns[slot] = clamped
 
+func get_effective_skill_cooldown(skill: SkillData) -> float:
+	if skill == null:
+		return 0.0
+	var cooldown := maxf(0.0, skill.cooldown)
+	if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("get_skill_cooldown_multiplier"):
+		cooldown *= float(_bound_hero.call("get_skill_cooldown_multiplier", _skill_key(skill)))
+	return maxf(0.0, cooldown)
+
 ## Starts or refreshes the cooldown for an active skill after a cast is confirmed.
 func commit_active_cooldown(slot: int, skill: SkillData = null) -> void:
 	var resolved := skill if skill != null else _get_active_skill(slot)
 	if resolved == null:
 		return
-	_set_cooldown(slot, resolved, maxf(0.0, resolved.cooldown))
+	_set_cooldown(slot, resolved, get_effective_skill_cooldown(resolved))
 	_update_active_button_label(slot, ACTIVE_LABELS[slot])
 
 func _get_passive_state(slot: int, skill: SkillData) -> bool:
@@ -293,7 +306,7 @@ func _build_buttons_fallback() -> void:
 
 	for i in 4:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(102, 90)
+		btn.custom_minimum_size = Vector2(76, 68)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_on_active_button_pressed.bind(i))
 		_wire_skill_inspect(btn, false, i)
@@ -305,7 +318,7 @@ func _build_buttons_fallback() -> void:
 
 	for i in 4:
 		var btn := Button.new()
-		btn.custom_minimum_size = Vector2(102, 90)
+		btn.custom_minimum_size = Vector2(76, 68)
 		btn.toggle_mode = true
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.pressed.connect(_on_passive_button_pressed.bind(i))
@@ -354,20 +367,22 @@ func _get_or_create_upgrade_button(skill_button: Button, is_passive: bool, slot:
 	return upgrade_button
 
 func _style_skill_action_button(button: Button) -> void:
-	button.custom_minimum_size = Vector2(78.0, 39.0)
+	button.custom_minimum_size = Vector2(59.0, 29.0)
 	button.focus_mode = Control.FOCUS_NONE
 	button.z_index = 10
 	button.anchor_left = 0.5
 	button.anchor_right = 0.5
 	button.anchor_top = 0.0
 	button.anchor_bottom = 0.0
-	button.offset_left = -39.0
-	button.offset_top = -36.0
-	button.offset_right = 39.0
-	button.offset_bottom = 3.0
+	button.offset_left = -29.5
+	button.offset_top = -27.0
+	button.offset_right = 29.5
+	button.offset_bottom = 2.0
 
 func _on_skill_action_button_pressed(is_passive: bool, slot: int, is_upgrade: bool) -> void:
-	if board == null or board.phase != Board.Phase.SETUP:
+	if board == null:
+		return
+	if not _skill_action_phase_allowed():
 		return
 	var skill := _get_passive_skill(slot) if is_passive else _get_active_skill(slot)
 	if skill == null:
@@ -379,14 +394,14 @@ func _on_skill_action_button_pressed(is_passive: bool, slot: int, is_upgrade: bo
 	if dish == null or _upgrade_cooking_controller == null or _bound_hero == null or not is_instance_valid(_bound_hero):
 		return
 	if _upgrade_cooking_controller.has_method("cook_and_feed_upgrade"):
-		_upgrade_cooking_controller.call("cook_and_feed_upgrade", dish, _bound_hero)
+		_upgrade_cooking_controller.call("cook_and_feed_upgrade", dish, _bound_hero, _skill_key(skill))
 	refresh_labels()
 
 func _find_upgrade_dish_for_skill(skill: SkillData) -> DishData:
 	if skill == null or _upgrade_cooking_controller == null:
 		return null
 	for dish in _upgrade_cooking_controller.recipes:
-		if dish != null and dish.upgrade_skill_id == _skill_key(skill):
+		if dish != null and dish.supports_skill_upgrade(_skill_key(skill)):
 			return dish
 	return null
 
@@ -394,18 +409,30 @@ func get_applied_upgrade_for_skill(skill: SkillData) -> DishData:
 	var dish := _find_upgrade_dish_for_skill(skill)
 	if dish == null or _bound_hero == null or not is_instance_valid(_bound_hero):
 		return null
-	return dish if _bound_hero.has_dish_upgrade(dish) else null
+	return dish if _bound_hero.has_dish_upgrade(dish, _skill_key(skill)) else null
 
 func get_applied_upgrade_count_for_skill(skill: SkillData) -> int:
 	var dish := get_applied_upgrade_for_skill(skill)
 	if dish == null or _bound_hero == null or not is_instance_valid(_bound_hero):
 		return 0
 	if _bound_hero.has_method("get_dish_upgrade_count"):
-		return int(_bound_hero.call("get_dish_upgrade_count", dish))
+		return int(_bound_hero.call("get_dish_upgrade_count", dish, _skill_key(skill)))
 	return 1
 
-func _can_apply_upgrade_dish(dish: DishData) -> bool:
-	return dish != null and _upgrade_cooking_controller != null and _bound_hero != null and is_instance_valid(_bound_hero) and _upgrade_cooking_controller.can_apply_upgrade_dish(dish, _bound_hero)
+func get_bounce_upgrade_summary_for_skill(skill: SkillData) -> String:
+	var dish := get_applied_upgrade_for_skill(skill)
+	if dish == null:
+		return ""
+	var effect_text := dish.get_upgrade_effect_description(_skill_key(skill)).to_lower()
+	if not effect_text.contains("bounce") and not effect_text.contains("chain"):
+		return ""
+	var count := get_applied_upgrade_count_for_skill(skill)
+	if count <= 0:
+		return ""
+	return "Bounces %d times (%s*%d)" % [count, dish.display_name, count]
+
+func _can_apply_upgrade_dish(dish: DishData, skill_id: StringName) -> bool:
+	return dish != null and _upgrade_cooking_controller != null and _bound_hero != null and is_instance_valid(_bound_hero) and _upgrade_cooking_controller.can_apply_upgrade_dish(dish, _bound_hero, skill_id)
 
 func _update_unlock_button(buttons: Array[Button], slot: int, skill: SkillData) -> void:
 	if slot < 0 or slot >= buttons.size():
@@ -413,8 +440,10 @@ func _update_unlock_button(buttons: Array[Button], slot: int, skill: SkillData) 
 	var unlock_button := buttons[slot]
 	if unlock_button == null or not is_instance_valid(unlock_button):
 		return
-	var in_setup := board != null and board.phase == Board.Phase.SETUP
-	var can_unlock := skill != null and not _is_skill_unlocked(skill) and in_setup and _skills_enabled and _can_unlock_skill(skill)
+	var can_unlock := skill != null and not _is_skill_unlocked(skill) and _skill_action_phase_allowed() and _skills_enabled and _can_unlock_skill(skill)
+	var skill_button := _passive_buttons[slot] if buttons == _passive_unlock_buttons else _active_buttons[slot]
+	if can_unlock and skill_button != null and is_instance_valid(skill_button):
+		skill_button.disabled = false
 	unlock_button.visible = can_unlock
 	unlock_button.disabled = not can_unlock
 	unlock_button.text = ""
@@ -434,17 +463,18 @@ func _update_upgrade_button(buttons: Array[Button], slot: int, skill: SkillData)
 	if upgrade_button == null or not is_instance_valid(upgrade_button):
 		return
 	var dish := _find_upgrade_dish_for_skill(skill)
-	var in_setup := board != null and board.phase == Board.Phase.SETUP
-	var can_upgrade := in_setup and _skills_enabled and _can_apply_upgrade_dish(dish)
+	var upgrade_phase_allowed := _skill_action_phase_allowed()
+	var skill_id := _skill_key(skill)
+	var can_upgrade := skill != null and _is_skill_unlocked(skill) and upgrade_phase_allowed and _skills_enabled and _can_apply_upgrade_dish(dish, skill_id)
 	var skill_button := _passive_buttons[slot] if buttons == _passive_upgrade_buttons else _active_buttons[slot]
 	if can_upgrade and skill_button != null and is_instance_valid(skill_button):
-		# The skill's own button can be disabled during setup; keep its child action clickable.
+		# Keep the child action clickable even when the skill itself cannot be cast/toggled.
 		skill_button.disabled = false
 	upgrade_button.visible = can_upgrade
 	upgrade_button.disabled = not can_upgrade
 	upgrade_button.text = ""
 	_set_action_button_dish_icon(upgrade_button, dish)
-	upgrade_button.tooltip_text = _format_upgrade_button_tooltip(dish) if dish != null else ""
+	upgrade_button.tooltip_text = _format_upgrade_button_tooltip(dish, skill_id) if dish != null else ""
 	TooltipHoverFeedback.attach(upgrade_button)
 	if can_upgrade:
 		var pulse := 0.72 + 0.28 * (sin(Time.get_ticks_msec() * 0.008) + 1.0) * 0.5
@@ -497,7 +527,7 @@ func _set_action_button_cost_icons(button: Button, ingredients: Array) -> void:
 		var data: Dictionary = seen[key]
 		var item := data["item"] as IngredientData
 		var icon_wrap := Control.new()
-		icon_wrap.custom_minimum_size = Vector2(16.0, 16.0)
+		icon_wrap.custom_minimum_size = Vector2(12.0, 12.0)
 		contents.add_child(icon_wrap)
 		var icon := TextureRect.new()
 		icon.texture = item.icon
@@ -566,10 +596,10 @@ func _ingredient_cost_key(item: IngredientData) -> StringName:
 		return item.id
 	return StringName(item.resource_path if item.resource_path != "" else item.display_name)
 
-func _format_upgrade_button_tooltip(dish: DishData) -> String:
+func _format_upgrade_button_tooltip(dish: DishData, skill_id: StringName) -> String:
 	if dish == null:
 		return ""
-	var effect := dish.upgrade_effect_description if dish.upgrade_effect_description != "" else dish.notes
+	var effect := dish.get_upgrade_effect_description(skill_id)
 	return "Use cooked %s\n%s" % [dish.display_name, effect]
 
 func _get_or_create_progress_bar(btn: Button) -> ProgressBar:
@@ -644,22 +674,26 @@ func set_slot_label(slot_index: int, label_text: String, enabled: bool = true) -
 func _update_board_preview(skill: SkillData, cell: Vector2i) -> void:
 	if board == null or skill == null:
 		return
+	var skill_key := _skill_key(skill)
+	var origin_cell := board.get_hero_cell()
 	if _skill_key(skill) == &"water_hammer":
-		var origin_cell := board.get_hero_cell()
-		var hammer_cell := origin_cell + Vector2i(1, 0)
-		if not _is_valid_aim_cell(skill, hammer_cell):
+		var extra_length := int(_bound_hero.active_special_effects.get(&"water_hammer_length", 0)) if _bound_hero != null and is_instance_valid(_bound_hero) else 0
+		if not board.set_directional_hammer_skill_preview(origin_cell, cell, extra_length):
 			board.clear_skill_preview()
-			if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("clear_skill_vfx_preview"):
-				_bound_hero.call("clear_skill_vfx_preview")
-			return
-		board.set_skill_preview(skill, hammer_cell)
-		if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("preview_skill_vfx"):
-			_bound_hero.call("preview_skill_vfx", skill, hammer_cell)
+		if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("clear_skill_vfx_preview"):
+			_bound_hero.call("clear_skill_vfx_preview")
 		return
-	elif _skill_key(skill) == &"water_jet" and board.has_method("set_hero_row_skill_preview"):
-		board.call("set_hero_row_skill_preview")
-	elif _skill_key(skill) == &"water_you_doing" and board.has_method("set_forward_skill_preview"):
+	elif skill_key == &"water_jet":
+		if not board.set_directional_lane_skill_preview(origin_cell, cell):
+			board.clear_skill_preview()
+		if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("clear_skill_vfx_preview"):
+			_bound_hero.call("clear_skill_vfx_preview")
+		return
+	elif skill_key == &"water_you_doing" and board.has_method("set_forward_skill_preview"):
 		board.call("set_forward_skill_preview", skill)
+		if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("clear_skill_vfx_preview"):
+			_bound_hero.call("clear_skill_vfx_preview")
+		return
 	else:
 		board.set_skill_preview(skill, cell)
 	if _bound_hero != null and is_instance_valid(_bound_hero) and _bound_hero.has_method("preview_skill_vfx"):
@@ -719,8 +753,9 @@ func _update_skill_progress(bars: Array[ProgressBar], slot: int, skill: SkillDat
 		return
 	if not is_passive:
 		var cooldown := _get_cooldown(slot, skill)
-		if cooldown > 0.0 and skill.cooldown > 0.0:
-			bar.value = clampf((1.0 - cooldown / skill.cooldown) * 100.0, 0.0, 100.0)
+		var cooldown_duration := get_effective_skill_cooldown(skill)
+		if cooldown > 0.0 and cooldown_duration > 0.0:
+			bar.value = clampf((1.0 - cooldown / cooldown_duration) * 100.0, 0.0, 100.0)
 			bar.visible = true
 			return
 	bar.visible = false
@@ -748,7 +783,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 				return
 			if event.keycode == PASSIVE_KEYS[i]:
-				if board.phase == Board.Phase.SETUP:
+				if _skill_action_phase_allowed():
 					toggle_passive(i)
 					get_viewport().set_input_as_handled()
 				return
@@ -759,14 +794,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif event.button_index == MOUSE_BUTTON_LEFT:
 			var skill := _get_active_skill(targeting_slot)
-			if skill != null and _skill_key(skill) == &"water_hammer":
-				var hammer_cell := board.get_hero_cell() + Vector2i(1, 0)
-				if _is_valid_aim_cell(skill, hammer_cell):
-					_confirm_cast(hammer_cell)
-			else:
-				var cell := board.world_to_cell(board.get_global_mouse_position())
-				if _is_valid_aim_cell(skill, cell):
-					_confirm_cast(cell)
+			var cell := board.world_to_cell(board.get_global_mouse_position())
+			if _is_valid_aim_cell(skill, cell):
+				_confirm_cast(cell)
 			get_viewport().set_input_as_handled()
 
 func _is_valid_aim_cell(skill: SkillData, cell: Vector2i) -> bool:
@@ -775,7 +805,7 @@ func _is_valid_aim_cell(skill: SkillData, cell: Vector2i) -> bool:
 	if skill == null or _skill_key(skill) != &"water_hammer":
 		return true
 	var origin_cell := board.get_hero_cell()
-	return origin_cell.x >= 0 and cell == origin_cell + Vector2i.RIGHT
+	return board.is_valid_cell(origin_cell) and absi(cell.x - origin_cell.x) + absi(cell.y - origin_cell.y) == 1
 
 ## Exits targeting mode and clears any board skill preview.
 func cancel_targeting() -> void:
@@ -799,12 +829,12 @@ func _confirm_cast(target_cell: Vector2i) -> void:
 	if not active_skill_cast.has_connections():
 		commit_active_cooldown(slot, skill)
 
-## Toggles passive slot [param slot] during setup and emits [signal passive_toggled].
+## Toggles passive slot [param slot] during setup, or during Kitchen Mode combat.
 func toggle_passive(slot: int) -> void:
 	if not _skills_enabled:
 		_sync_passive_button_visuals()
 		return
-	if board == null or board.phase != Board.Phase.SETUP:
+	if not _skill_action_phase_allowed():
 		_sync_passive_button_visuals()
 		return
 	var skill := _get_passive_skill(slot)
@@ -837,7 +867,7 @@ func _format_skill_tooltip(skill: SkillData) -> String:
 	var kind_text := "Passive toggle" if skill.kind == SkillData.Kind.PASSIVE_TOGGLE else "Active skill"
 	var lines := PackedStringArray([title, kind_text, description_text])
 	if skill.kind == SkillData.Kind.ACTIVE:
-		lines.append("Cooldown: %.1fs" % skill.cooldown)
+		lines.append("Cooldown: %.1fs" % get_effective_skill_cooldown(skill))
 		var resource_cost := _get_skill_resource_cost(skill)
 		if resource_cost > 0.0:
 			lines.append("Cost: %.0f %s" % [resource_cost, _get_resource_name()])
@@ -848,8 +878,11 @@ func _format_skill_tooltip(skill: SkillData) -> String:
 			lines.append("Damage: %d %s" % [skill.damage, type_text])
 	var applied_upgrade := get_applied_upgrade_for_skill(skill)
 	if applied_upgrade != null:
-		var effect_text := applied_upgrade.upgrade_effect_description if applied_upgrade.upgrade_effect_description != "" else applied_upgrade.notes
+		var effect_text := applied_upgrade.get_upgrade_effect_description(_skill_key(skill))
 		lines.append("UPGRADED: %s" % effect_text)
+		var bounce_summary := get_bounce_upgrade_summary_for_skill(skill)
+		if bounce_summary != "":
+			lines.append(bounce_summary)
 	lines.append("Right-click for full details")
 	return "\n".join(lines)
 
@@ -939,7 +972,7 @@ func _update_active_button_label(slot: int, key_name: String) -> void:
 		var owned := _unlock_pouch.count_for(_unlock_ingredient) if _unlock_pouch != null and _unlock_ingredient != null else 0
 		btn.tooltip_text = "Consume 1 Pure Water to unlock. Owned: %d." % owned
 		TooltipHoverFeedback.attach(btn)
-		btn.disabled = true
+		btn.disabled = not (allow_skill_actions_during_combat and in_combat and _skills_enabled and _can_unlock_skill(skill))
 		btn.modulate = Color(0.48, 0.49, 0.54, 0.72)
 		_set_skill_button_visual(btn, skill, "[%s]" % key_name, "[1W]", "LOCKED")
 	elif cd > 0.0:
@@ -980,7 +1013,7 @@ func _update_passive_button_label(slot: int) -> void:
 		var owned := _unlock_pouch.count_for(_unlock_ingredient) if _unlock_pouch != null and _unlock_ingredient != null else 0
 		btn.tooltip_text = "Consume 1 Pure Water to unlock. Owned: %d." % owned
 		TooltipHoverFeedback.attach(btn)
-		btn.disabled = true
+		btn.disabled = not (allow_skill_actions_during_combat and not in_setup and board != null and board.phase == Board.Phase.COMBAT and _skills_enabled and _can_unlock_skill(skill))
 		btn.button_pressed = false
 		btn.modulate = Color(0.48, 0.49, 0.54, 0.72)
 		_set_skill_button_visual(btn, skill, "[%d]" % (slot + 1), "[1W]", "LOCKED")
@@ -990,7 +1023,8 @@ func _update_passive_button_label(slot: int) -> void:
 		btn.text = ""
 		btn.tooltip_text = _format_skill_tooltip(skill)
 		TooltipHoverFeedback.attach(btn)
-		btn.disabled = not _skills_enabled or not in_setup
+		var passive_toggle_allowed := in_setup or (allow_skill_actions_during_combat and board != null and board.phase == Board.Phase.COMBAT)
+		btn.disabled = not _skills_enabled or not passive_toggle_allowed
 		btn.button_pressed = is_on
 		btn.modulate = Color.WHITE
 		_set_skill_button_visual(btn, skill, "[%d]" % (slot + 1), state_str, "")
@@ -1008,7 +1042,7 @@ func _set_skill_button_visual(button: Button, skill: SkillData, key_text: String
 		visual.add_theme_constant_override("separation", 0)
 		var icon_area := Control.new()
 		icon_area.name = "IconArea"
-		icon_area.custom_minimum_size = Vector2(0, 39)
+		icon_area.custom_minimum_size = Vector2(0, 29)
 		icon_area.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		icon_area.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		visual.add_child(icon_area)
@@ -1024,7 +1058,7 @@ func _set_skill_button_visual(button: Button, skill: SkillData, key_text: String
 		state.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		state.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		state.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		state.add_theme_font_size_override("font_size", 10)
+		state.add_theme_font_size_override("font_size", 8)
 		state.add_theme_color_override("font_color", Color.WHITE)
 		state.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.95))
 		state.add_theme_constant_override("outline_size", 3)
@@ -1032,7 +1066,7 @@ func _set_skill_button_visual(button: Button, skill: SkillData, key_text: String
 		icon_area.add_child(state)
 		var footer := PanelContainer.new()
 		footer.name = "Footer"
-		footer.custom_minimum_size = Vector2(0, 25)
+		footer.custom_minimum_size = Vector2(0, 19)
 		footer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var footer_style := StyleBoxFlat.new()
 		footer_style.bg_color = Color(0.0, 0.0, 0.0, 1.0)
@@ -1048,14 +1082,14 @@ func _set_skill_button_visual(button: Button, skill: SkillData, key_text: String
 		var key_label := Label.new()
 		key_label.name = "KeyLabel"
 		key_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		key_label.add_theme_font_size_override("font_size", 14)
+		key_label.add_theme_font_size_override("font_size", 11)
 		key_label.add_theme_color_override("font_color", Color.WHITE)
 		key_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		footer_row.add_child(key_label)
 		var detail_label := Label.new()
 		detail_label.name = "DetailLabel"
 		detail_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		detail_label.add_theme_font_size_override("font_size", 14)
+		detail_label.add_theme_font_size_override("font_size", 11)
 		detail_label.add_theme_color_override("font_color", Color.WHITE)
 		detail_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		footer_row.add_child(detail_label)

@@ -21,7 +21,7 @@ func set_shield_visual(target: Node2D, amount: float, source: Node2D = null) -> 
 
 ## Clears Osmosis shield visuals.
 func clear_shield_visual() -> void:
-	if _shield_target is Unit and is_instance_valid(_shield_target):
+	if is_instance_valid(_shield_target) and _shield_target is Unit:
 		(_shield_target as Unit).clear_shield_visual()
 	_shield_target = null
 

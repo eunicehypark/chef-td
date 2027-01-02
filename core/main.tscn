@@ -14,6 +14,8 @@
 [ext_resource type="Script" uid="uid://dvwyfg00gb3sl" path="res://core/wave_spawner.gd" id="15_fc6mm"]
 [ext_resource type="Script" uid="uid://c47qefhwumf1l" path="res://core/cooking_controller.gd" id="15_ge7io"]
 [ext_resource type="PackedScene" uid="uid://bjjuj1p2msayn" path="res://combat/scenes/enemy.tscn" id="16_bf7nl"]
+[ext_resource type="PackedScene" path="res://combat/scenes/camp_enemy.tscn" id="16_camp"]
+[ext_resource type="PackedScene" path="res://combat/scenes/shuffler.tscn" id="16_shuffler"]
 [ext_resource type="PackedScene" uid="uid://genericboss" path="res://combat/scenes/boss.tscn" id="16_boss"]
 [ext_resource type="PackedScene" path="res://combat/scenes/soul_mite.tscn" id="16_soulmite"]
 [ext_resource type="PackedScene" uid="uid://buudy0vodtlu6" path="res://cooking/cooking_window.tscn" id="17_6626w"]
@@ -146,6 +148,8 @@ board = NodePath("../Board")
 enemy_spawns = NodePath("../EnemySpawns")
 timer = NodePath("../WaveTimer")
 enemy_scene = ExtResource("16_bf7nl")
+camp_scene = ExtResource("16_camp")
+elite_scene = ExtResource("16_shuffler")
 active_cycle = ExtResource("27_kelp_cycle")
 soul_mite_scene = ExtResource("16_soulmite")
 boss_scene = ExtResource("16_boss")

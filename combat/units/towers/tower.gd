@@ -176,6 +176,7 @@ func _on_area_entered(area: Area2D) -> void:
 		triggered = true
 		_fire_lane_clear(enemy)
 		tower_triggered.emit(self)
+		tower_destroyed.emit(self)
 		queue_free()
 
 func _on_shooter_timeout() -> void:

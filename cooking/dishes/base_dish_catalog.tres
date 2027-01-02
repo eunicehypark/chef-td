@@ -7,10 +7,13 @@
 [ext_resource type="Resource" uid="uid://bulu54728sv0a" path="res://cooking/dishes/pure_water_recipe.tres" id="4_water_recipe"]
 [ext_resource type="Resource" uid="uid://burfjei2y3stl" path="res://cooking/dishes/pearlwater_siphon.tres" id="5_pearlwater_siphon"]
 [ext_resource type="Resource" uid="uid://cf7m84fuxipft" path="res://cooking/dishes/pearly_crunchy_shrimp.tres" id="6_pearly_crunchy_shrimp"]
-[ext_resource type="Resource" path="res://cooking/dishes/gelatinous_water.tres" id="7_gelatinous_water"]
-[ext_resource type="Resource" path="res://cooking/dishes/pickled_crab_claw.tres" id="8_pickled_crab_claw"]
+[ext_resource type="Resource" uid="uid://pmwds54cgqt3" path="res://cooking/dishes/gelatinous_water.tres" id="7_gelatinous_water"]
+[ext_resource type="Resource" uid="uid://dq031bno8x8dl" path="res://cooking/dishes/pickled_crab_claw.tres" id="8_pickled_crab_claw"]
+[ext_resource type="Resource" path="res://cooking/dishes/revival_potion.tres" id="9_revival_potion"]
+[ext_resource type="Resource" path="res://cooking/dishes/twice_purified_water_recipe.tres" id="10_twice_water"]
+[ext_resource type="Resource" path="res://cooking/dishes/time_marinated_bloodworm.tres" id="11_bloodworm"]
 
 [resource]
 script = ExtResource("2_5nrcy")
-dishes = Array[ExtResource("1_ubrcj")]([ExtResource("2_eopwf"), ExtResource("3_nnvmf"), ExtResource("4_water_recipe"), ExtResource("5_pearlwater_siphon"), ExtResource("6_pearly_crunchy_shrimp"), ExtResource("7_gelatinous_water"), ExtResource("8_pickled_crab_claw")])
+dishes = Array[ExtResource("1_ubrcj")]([ExtResource("2_eopwf"), ExtResource("3_nnvmf"), ExtResource("4_water_recipe"), ExtResource("5_pearlwater_siphon"), ExtResource("6_pearly_crunchy_shrimp"), ExtResource("7_gelatinous_water"), ExtResource("8_pickled_crab_claw"), ExtResource("9_revival_potion"), ExtResource("10_twice_water"), ExtResource("11_bloodworm")])
 metadata/_custom_type_script = "uid://bdjych3u2a70u"

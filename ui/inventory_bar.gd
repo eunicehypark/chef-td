@@ -18,9 +18,11 @@ func sync(inventory: Array[TowerData]) -> void:
 		return
 
 	for child in _hbox.get_children():
+		_hbox.remove_child(child)
 		child.queue_free()
 
-	for i in inventory.size():
+	for i in range(max_slots):
 		var slot := SLOT_SCENE.instantiate() as InventorySlot
 		_hbox.add_child(slot)
-		slot.setup(inventory[i], i)
+		var tower: TowerData = inventory[i] if i < inventory.size() else null
+		slot.setup(tower, i)

@@ -31,6 +31,8 @@ enum ApplicationScope { UNIT, RUN }
 @export var application_rule: DishApplicationRule
 ## Skill improved by this dish. Empty for ordinary dishes.
 @export var upgrade_skill_id: StringName = &""
+## Additional skills this dish can upgrade. A serving upgrades one selected skill.
+@export var upgrade_skill_ids: Array[StringName] = []
 ## Allows this skill-upgrade dish to be applied repeatedly, adding its effect stacks each time.
 @export var upgrade_stackable: bool = false
 ## Player-facing explanation shown on the upgraded skill's inspection tooltip.
@@ -44,6 +46,32 @@ enum ApplicationScope { UNIT, RUN }
 @export var required_tower_id: StringName = &""
 ## If set, cooking this recipe grants an ingredient instead of a prepared dish.
 @export var output_ingredient: IngredientData
+
+func get_upgrade_skill_ids() -> Array[StringName]:
+	var ids: Array[StringName] = []
+	if upgrade_skill_id != &"":
+		ids.append(upgrade_skill_id)
+	for skill_id in upgrade_skill_ids:
+		if skill_id != &"" and not ids.has(skill_id):
+			ids.append(skill_id)
+	return ids
+
+func is_skill_upgrade_dish() -> bool:
+	return not get_upgrade_skill_ids().is_empty()
+
+func supports_skill_upgrade(skill_id: StringName) -> bool:
+	return skill_id != &"" and get_upgrade_skill_ids().has(skill_id)
+
+func get_upgrade_effect_description(skill_id: StringName) -> String:
+	for effect in effects:
+		if effect == null or effect.skill_id != skill_id:
+			continue
+		var effect_description := effect.get_description().strip_edges()
+		if effect_description != "":
+			return effect_description
+	if upgrade_effect_description.strip_edges() != "":
+		return upgrade_effect_description
+	return notes
 
 var _is_baked: bool = false
 
@@ -128,6 +156,11 @@ func get_tooltip_text() -> String:
 		var app_name := required_apparatus.resolved_display_name()
 		var cost := get_effective_charge_cost()
 		lines.append("Apparatus: %s (%d chg)" % [app_name, cost])
+	if is_skill_upgrade_dish():
+		var upgrade_labels := PackedStringArray()
+		for skill_id in get_upgrade_skill_ids():
+			upgrade_labels.append(String(skill_id))
+		lines.append("Upgrade options: %s" % ", ".join(upgrade_labels))
 
 	var effective_mods := get_effective_modifiers()
 	if not effective_mods.is_empty():
@@ -143,6 +176,8 @@ func get_tooltip_text() -> String:
 		lines.append("Effects: %s" % ", ".join(effects))
 	for effect in self.effects:
 		if effect == null:
+			continue
+		if effect.skill_id != &"":
 			continue
 		var effect_description := effect.get_description()
 		if effect_description != "":

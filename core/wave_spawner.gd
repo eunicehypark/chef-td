@@ -4,6 +4,8 @@ extends Node
 enum WaveType { BASIC, CAMP, ELITE, BOSS, FINAL_BOSS }
 
 signal wave_started(wave_number: int, wave_type: WaveType)
+signal wave_spawns_finished(wave_number: int)
+signal wave_enemies_cleared(wave_number: int)
 signal wave_cleared(completed_wave: int)
 signal final_boss_defeated(completed_wave: int)
 signal enemy_spawned(enemy: Enemy)
@@ -40,16 +42,21 @@ var current_wave_type: WaveType = WaveType.BASIC
 var remaining_to_spawn: int = 0
 var active_enemies: int = 0
 var active_objective: Unit = null
+var _tracked_wave_enemy_ids: Dictionary = {}
 var _is_combat: bool = false
+## When enabled, boss and final boss waves come only from TrailController overrides.
+var trail_controls_boss_schedule: bool = false
 
 var pending_wave_multiplier: float = 1.0
 var pending_elite_chance_bonus: float = 0.0
 var pending_wave_type_override: int = -1
+var _enemies_cleared_for_wave: int = -1
 var active_wave_multiplier: float = 1.0
 var active_hp_scale: float = 1.0
 var _tutorial_next_batches: Array[Dictionary] = []
 var _tutorial_active_batches: Array[Dictionary] = []
 var _tutorial_hold_wave_clear: bool = false
+var _spawns_finished_for_wave: int = -1
 
 func configure_tutorial_batches(batches: Array[Dictionary]) -> void:
 	_tutorial_next_batches = batches.duplicate(true)
@@ -94,12 +101,13 @@ func resolve_wave_type(wave_num: int) -> WaveType:
 		pending_wave_type_override = -1
 		return wt
 
-	if final_wave > 0 and wave_num == final_wave:
-		return WaveType.FINAL_BOSS
-	if forced_boss_waves.has(wave_num):
-		return WaveType.BOSS
-	if boss_wave_interval > 0 and wave_num % boss_wave_interval == 0:
-		return WaveType.BOSS
+	if not trail_controls_boss_schedule:
+		if final_wave > 0 and wave_num == final_wave:
+			return WaveType.FINAL_BOSS
+		if forced_boss_waves.has(wave_num):
+			return WaveType.BOSS
+		if boss_wave_interval > 0 and wave_num % boss_wave_interval == 0:
+			return WaveType.BOSS
 
 	var effective_elite_chance := clampf(elite_chance + pending_elite_chance_bonus, 0.0, 1.0)
 	pending_elite_chance_bonus = 0.0
@@ -113,13 +121,25 @@ func resolve_wave_type(wave_num: int) -> WaveType:
 func start_wave() -> int:
 	wave += 1
 	_is_combat = true
+	_enemies_cleared_for_wave = -1
 	current_wave_type = resolve_wave_type(wave)
+	_spawns_finished_for_wave = -1
+	var preserve_live_objective := (
+		active_objective != null
+		and is_instance_valid(active_objective)
+		and not active_objective.is_downed
+		and active_objective.hp > 0.0
+	)
+	# Keep a live objective alive; this timed mode can start another wave before
+	# the previous one has been fully cleared, so do not replace that objective.
 
 	active_wave_multiplier = consume_wave_multiplier()
 	active_hp_scale = lerpf(1.0, active_wave_multiplier, 0.75)
 
 	var base_count := enemies_per_wave + (wave - 1) * 2
 	match current_wave_type:
+		WaveType.CAMP:
+			base_count = 0
 		WaveType.ELITE:
 			base_count = maxi(1, int(round(float(base_count) * 1.15)))
 		WaveType.BOSS:
@@ -137,18 +157,23 @@ func start_wave() -> int:
 	else:
 		remaining_to_spawn = maxi(1, int(round(float(base_count) * active_wave_multiplier)))
 
-	_clear_objective()
-	if _wave_uses_objective(current_wave_type):
+	if not preserve_live_objective:
+		_clear_objective()
+	if not preserve_live_objective and _wave_uses_objective(current_wave_type):
 		_spawn_objective(current_wave_type)
 
 	if has_tutorial_batches:
 		_spawn_tutorial_batch_from_queue()
+	elif current_wave_type == WaveType.CAMP:
+		_spawn_camp_wave()
 	else:
 		_spawn_one()
 	_sync_objective_shield()
 
 	if timer != null and remaining_to_spawn > 0:
 		timer.start()
+	elif remaining_to_spawn <= 0:
+		_emit_wave_spawns_finished()
 
 	wave_started.emit(wave, current_wave_type)
 	return wave
@@ -162,21 +187,22 @@ func stop_wave(clear_counts: bool = true) -> void:
 	if clear_counts:
 		remaining_to_spawn = 0
 		active_enemies = 0
+		_tracked_wave_enemy_ids.clear()
 		_tutorial_active_batches.clear()
 		_tutorial_hold_wave_clear = false
 		_clear_objective()
 
 func _wave_uses_objective(wave_type: WaveType) -> bool:
-	return wave_type == WaveType.CAMP or wave_type == WaveType.BOSS or wave_type == WaveType.FINAL_BOSS
+	return wave_type == WaveType.BOSS or wave_type == WaveType.FINAL_BOSS
 
 func _get_objective_scene(wave_type: WaveType) -> PackedScene:
 	match wave_type:
 		WaveType.CAMP:
-			return camp_scene
+			return null
 		WaveType.BOSS:
 			if active_cycle != null and active_cycle.boss_scene != null:
 				return active_cycle.boss_scene
-			return boss_scene if boss_scene != null else camp_scene
+			return boss_scene if boss_scene != null else enemy_scene
 		WaveType.FINAL_BOSS:
 			return final_boss_scene if final_boss_scene != null else boss_scene
 		_:
@@ -243,13 +269,12 @@ func _clear_objective() -> void:
 func _has_live_adds() -> bool:
 	if remaining_to_spawn > 0:
 		return true
-	for node in get_tree().get_nodes_in_group(&"enemies"):
-		if not is_instance_valid(node) or node.is_queued_for_deletion():
+	for enemy_id in _tracked_wave_enemy_ids.keys():
+		var enemy := instance_from_id(int(enemy_id)) as Enemy
+		if enemy == null or not is_instance_valid(enemy) or enemy.is_queued_for_deletion() or enemy.is_downed or enemy.hp <= 0.0:
+			_tracked_wave_enemy_ids.erase(enemy_id)
 			continue
-		if node == active_objective:
-			continue
-		var u := node as Unit
-		if u == null or (not u.is_downed and u.hp > 0.0):
+		if enemy != active_objective:
 			return true
 	return false
 
@@ -269,8 +294,29 @@ func _on_timer_timeout() -> void:
 		_sync_objective_shield()
 		if remaining_to_spawn <= 0 and timer != null:
 			timer.stop()
+		if remaining_to_spawn <= 0:
+			_emit_wave_spawns_finished()
 	elif _can_clear_wave():
 		_finish_wave()
+
+func _emit_wave_spawns_finished() -> void:
+	if _spawns_finished_for_wave == wave:
+		return
+	_spawns_finished_for_wave = wave
+	wave_spawns_finished.emit(wave)
+	call_deferred(&"_try_emit_wave_enemies_cleared")
+
+func _try_emit_wave_enemies_cleared() -> void:
+	if not are_wave_enemies_cleared():
+		return
+	if _enemies_cleared_for_wave == wave:
+		return
+	_enemies_cleared_for_wave = wave
+	wave_enemies_cleared.emit(wave)
+
+## True after the current wave finished spawning and no live enemy adds remain.
+func are_wave_enemies_cleared() -> bool:
+	return wave > 0 and _spawns_finished_for_wave == wave and remaining_to_spawn <= 0 and not _has_live_adds()
 
 func _pick_enemy_scene() -> PackedScene:
 	var normal_scene := active_cycle.normal_enemy_scene if active_cycle != null and active_cycle.normal_enemy_scene != null else enemy_scene
@@ -301,9 +347,19 @@ func _spawn_one() -> void:
 	if board == null or board.units_container == null or remaining_to_spawn <= 0:
 		return
 
-	var lane: int = randi() % maxi(1, board.rows)
+	var available_lanes := board.get_unlocked_lane_rows() if board.has_method("get_unlocked_lane_rows") else []
+	if available_lanes.is_empty():
+		return
+	var lane: int = available_lanes[randi() % available_lanes.size()]
 	_spawn_enemy(scene_to_use, lane)
 	remaining_to_spawn -= 1
+
+func _spawn_camp_wave() -> void:
+	if board == null or board.units_container == null or camp_scene == null or not camp_scene.can_instantiate():
+		return
+	var lanes := board.get_unlocked_lane_rows() if board.has_method("get_unlocked_lane_rows") else []
+	for lane in lanes:
+		_spawn_enemy(camp_scene, int(lane))
 
 ## Spawns one 3-5 mite pack across shuffled lanes near the spawn edge.
 func _spawn_soul_mite_group(mite_scene: PackedScene = null) -> void:
@@ -320,11 +376,12 @@ func _spawn_soul_mite_group(mite_scene: PackedScene = null) -> void:
 
 func _get_mite_ring_lanes(pack_size: int) -> Array[int]:
 	var lanes: Array[int] = []
-	var row_count := maxi(1, board.rows)
+	var available_lanes := board.get_unlocked_lane_rows() if board.has_method("get_unlocked_lane_rows") else []
+	if available_lanes.is_empty():
+		available_lanes.append(0)
 	while lanes.size() < pack_size:
 		var candidates: Array[int] = []
-		for row in row_count:
-			candidates.append(row)
+		candidates.append_array(available_lanes)
 		candidates.shuffle()
 		for candidate in candidates:
 			lanes.append(candidate)
@@ -365,13 +422,20 @@ func _spawn_enemy(
 
 	if not enemy.is_in_group(&"enemies"):
 		enemy.add_to_group(&"enemies")
-	if not enemy.tree_exited.is_connected(_on_enemy_exited):
-		enemy.tree_exited.connect(_on_enemy_exited)
+	var enemy_id := enemy.get_instance_id()
+	var enemy_exit_callback := Callable(self, "_on_enemy_exited").bind(enemy_id)
+	if not enemy.tree_exited.is_connected(enemy_exit_callback):
+		enemy.tree_exited.connect(enemy_exit_callback)
 	if not enemy.unit_died.is_connected(_on_enemy_died):
 		enemy.unit_died.connect(_on_enemy_died, CONNECT_ONE_SHOT)
+	_tracked_wave_enemy_ids[enemy_id] = true
 
 	if "lane_row" in enemy:
 		enemy.lane_row = lane
+	if enemy is CampEnemyUnit:
+		var camp := enemy as CampEnemyUnit
+		if not camp.spawn_enemy_requested.is_connected(_on_camp_spawn_enemy_requested):
+			camp.spawn_enemy_requested.connect(_on_camp_spawn_enemy_requested)
 
 	match current_wave_type:
 		WaveType.ELITE:
@@ -390,7 +454,7 @@ func _spawn_enemy(
 	# Set world position after parenting; the unit container has its own transform.
 	enemy.global_position = spawn_position
 
-	if active_hp_scale > 1.0:
+	if active_hp_scale > 1.0 and not enemy is CampEnemyUnit:
 		_apply_wave_hp_scale(enemy, active_hp_scale)
 	if tutorial_batch_id >= 0:
 		enemy.set_meta(&"tutorial_batch_id", tutorial_batch_id)
@@ -400,6 +464,14 @@ func _spawn_enemy(
 	enemy_spawned.emit(enemy)
 
 	active_enemies += 1
+
+func _on_camp_spawn_enemy_requested(camp: CampEnemyUnit) -> void:
+	if not _is_combat or camp == null or not is_instance_valid(camp) or board == null:
+		return
+	var normal_scene := active_cycle.normal_enemy_scene if active_cycle != null and active_cycle.normal_enemy_scene != null else enemy_scene
+	if normal_scene == null or not normal_scene.can_instantiate():
+		return
+	_spawn_enemy(normal_scene, camp.lane_row, -board.cell_size.x * 0.8)
 
 func _apply_wave_hp_scale(enemy: Enemy, hp_scale: float) -> void:
 	if enemy == null or not is_instance_valid(enemy) or enemy.stats == null:
@@ -432,18 +504,23 @@ func _apply_boss_scale(enemy: Enemy, hp_multiplier: float) -> void:
 		if enemy.health_bar != null:
 			enemy.health_bar.setup(scaled_max_hp, scaled_max_hp)
 
-func _on_enemy_died(_unit: Unit) -> void:
+func _on_enemy_died(unit: Unit) -> void:
 	if not is_inside_tree():
 		return
+	if unit != null:
+		_tracked_wave_enemy_ids.erase(unit.get_instance_id())
 	call_deferred(&"_sync_objective_shield")
+	_try_emit_wave_enemies_cleared()
 	if _is_combat and _can_clear_wave():
 		call_deferred(&"_finish_wave")
 
-func _on_enemy_exited() -> void:
+func _on_enemy_exited(enemy_id: int) -> void:
 	if not is_inside_tree():
 		return
+	_tracked_wave_enemy_ids.erase(enemy_id)
 	active_enemies = max(0, active_enemies - 1)
 	_sync_objective_shield()
+	_try_emit_wave_enemies_cleared()
 	if _is_combat and _can_clear_wave():
 		_finish_wave()
 
@@ -457,7 +534,7 @@ func _can_clear_wave() -> bool:
 		return false
 	if remaining_to_spawn > 0 or _has_live_adds():
 		return false
-	if _wave_uses_objective(current_wave_type) and is_instance_valid(active_objective) and not active_objective.is_downed and active_objective.hp > 0.0:
+	if is_instance_valid(active_objective) and not active_objective.is_downed and active_objective.hp > 0.0:
 		return false
 	return true
 

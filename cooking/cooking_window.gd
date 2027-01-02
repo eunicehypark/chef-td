@@ -266,6 +266,8 @@ func _recipe_tier(dish: DishData, prepared_counts: Dictionary) -> int:
 func _matches_dish_tab(dish: DishData, prepared_counts: Dictionary) -> bool:
 	if dish == null or _controller == null:
 		return false
+	if _controller.has_method("is_purifier_station_recipe") and bool(_controller.call("is_purifier_station_recipe", dish)):
+		return false
 	var is_prepared := int(prepared_counts.get(_dish_identity(dish), 0)) > 0
 	var unlocked := _is_recipe_unlocked(dish)
 	if hide_locked_recipes and not unlocked and not is_prepared:
@@ -1090,7 +1092,7 @@ func _sync_action_buttons() -> void:
 
 	if cook_button != null:
 		cook_button.disabled = not _can_cook_current_selection()
-		cook_button.text = "PURIFY WATER" if _pot_slots.is_empty() and _selected_recipe != null and _selected_recipe.output_ingredient != null else "COOK SELECTED INGREDIENTS"
+		cook_button.text = ("PREPARE %s" % _selected_recipe.output_ingredient.display_name.to_upper()) if _pot_slots.is_empty() and _selected_recipe != null and _selected_recipe.output_ingredient != null else "COOK SELECTED INGREDIENTS"
 
 	if status_label != null:
 		var inspect_dish := _selected_recipe

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Texture2D" path="res://cooking/ingredients/rare/blood_worm.png" id="1_icon"]
+[ext_resource type="Script" uid="uid://ebsvintsv5pl" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+
+[resource]
+script = ExtResource("2_ingredient")
+id = &"blood_worm"
+display_name = "Blood Worm"
+icon = ExtResource("1_icon")
+description = "A wriggling red worm that sometimes appears when Talax spends water."
+rarity = 1
+hero_id = &"talax"
+can_drop_from_enemies = false

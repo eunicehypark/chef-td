@@ -58,7 +58,7 @@ func clear_placement() -> void:
 
 ## Begins a drag payload for repositioning a placed tower from column `0` during setup.
 func _get_drag_data(at_position: Vector2) -> Variant:
-	if board == null or board.phase != Board.Phase.SETUP or board.game_over:
+	if board == null or not board.can_adjust_towers():
 		return null
 	if is_arming_placement():
 		return null
@@ -86,7 +86,7 @@ func _get_drag_data(at_position: Vector2) -> Variant:
 
 ## Validates tower drag payloads and updates the board hover cell and placement ghost.
 func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
-	if board == null or board.phase != Board.Phase.SETUP or board.game_over:
+	if board == null or not board.can_adjust_towers():
 		return false
 	if not (data is Dictionary):
 		return false

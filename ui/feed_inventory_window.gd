@@ -78,7 +78,7 @@ func _dish_identity(dish: DishData) -> String:
 func _build_food_button(dish: DishData, count: int) -> Button:
 	var button := Button.new()
 	button.custom_minimum_size = Vector2(116.0, 88.0)
-	button.disabled = dish.upgrade_skill_id != &"" or (
+	button.disabled = dish.is_skill_upgrade_dish() or (
 		dish.application_scope == DishData.ApplicationScope.RUN
 		and (_controller == null or not _controller.can_apply_prepared_dish_to_run(dish))
 	)
@@ -112,7 +112,7 @@ func _build_food_button(dish: DishData, count: int) -> Button:
 	row.add_child(name_label)
 
 	var action_label := Label.new()
-	if dish.upgrade_skill_id != &"":
+	if dish.is_skill_upgrade_dish():
 		action_label.text = "Skill button"
 	elif dish.application_scope == DishData.ApplicationScope.RUN:
 		action_label.text = "APPLY TO RUN"
@@ -158,7 +158,7 @@ func _add_empty_label(message: String) -> void:
 	food_list.add_child(label)
 
 func _food_tooltip(dish: DishData) -> String:
-	if dish.upgrade_skill_id != &"":
+	if dish.is_skill_upgrade_dish():
 		return "Use the skill bar to apply this food to its hero skill."
 	if dish.application_scope == DishData.ApplicationScope.RUN:
 		return "Apply %s to the run." % dish.display_name

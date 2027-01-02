@@ -50,6 +50,8 @@ const MAX_TOWER_INVENTORY := 5
 
 ## Current board phase ([enum Phase.SETUP] or [enum Phase.COMBAT]).
 var phase: Phase = Phase.SETUP
+## Allows tower placement and rearrangement during combat for Kitchen Mode runs.
+var allow_tower_adjustments_during_combat: bool = false
 ## Blocks placement, movement, and tower adjustments when `true`.
 var game_over: bool = false
 ## Optional run-scoped state synced for hero cell and tower inventory/HP persistence.
@@ -65,6 +67,8 @@ var skill_preview_color: Color = Color(0.35, 0.75, 1.0, 0.35)
 
 ## Unplaced towers currently available to deploy.
 var tower_inventory: Array[TowerData] = []
+## Rows open for play. Empty means all configured lanes are available.
+var unlocked_lane_rows: Array[int] = []
 ## Index of the currently selected tower in [member tower_inventory], or `-1`.
 var selected_tower_index: int = -1
 ## Deployed tower instances indexed by lane row (`Array[Node2D]`).
@@ -102,8 +106,8 @@ func _ready() -> void:
 
 	tower_inventory.clear()
 	for data in starting_tower_pool:
-		if data != null:
-			tower_inventory.append(data)
+		if data != null and not has_tower_type(data):
+			tower_inventory.append(_make_tower_instance(data))
 	selected_tower_index = 0 if not tower_inventory.is_empty() else -1
 	tower_inventory_changed.emit(tower_inventory)
 
@@ -122,6 +126,18 @@ func bind_run_state(state: RunState) -> void:
 	if not run_state.tower_inventory.is_empty() and tower_inventory.is_empty():
 		tower_inventory = run_state.tower_inventory.duplicate()
 		selected_tower_index = 0
+	var seen_instance_ids: Dictionary = {}
+	for i in range(tower_inventory.size()):
+		var tower_data := tower_inventory[i]
+		if tower_data == null:
+			continue
+		if tower_data.instance_id == "" or seen_instance_ids.has(tower_data.instance_id):
+			tower_data = _make_tower_instance(tower_data)
+			tower_inventory[i] = tower_data
+		seen_instance_ids[tower_data.instance_id] = true
+	normalize_tower_inventory()
+	if not tower_inventory.is_empty():
+		_sync_inventory_to_run_state()
 		tower_inventory_changed.emit(tower_inventory)
 	var locked_cell := Vector2i(get_hero_locked_col(), clampi(run_state.hero_setup_cell.y, 0, rows - 1))
 	run_state.hero_setup_cell = locked_cell
@@ -135,14 +151,100 @@ func _sync_inventory_to_run_state() -> void:
 
 ## Adds [param data] to [member tower_inventory] up to [constant MAX_TOWER_INVENTORY].
 func add_tower_to_inventory(data: TowerData, saved_hp: float = -1.0) -> bool:
-	if data == null or tower_inventory.size() >= MAX_TOWER_INVENTORY:
+	normalize_tower_inventory()
+	if data == null or has_tower_type(data) or tower_inventory.size() >= MAX_TOWER_INVENTORY:
 		return false
-	tower_inventory.append(data)
+	var instance_data := _make_tower_instance(data)
+	tower_inventory.append(instance_data)
 	if saved_hp >= 0.0 and run_state != null:
-		run_state.save_tower_hp(data.get_instance_id(), saved_hp)
+		run_state.save_tower_hp(instance_data.get_instance_id(), saved_hp)
 	_sync_inventory_to_run_state()
 	tower_inventory_changed.emit(tower_inventory)
 	return true
+
+## Returns whether this tower type is already owned, either deployed or in inventory.
+func has_tower_type(data: TowerData) -> bool:
+	if data == null:
+		return false
+	for owned in tower_inventory:
+		if _same_tower_type(owned, data):
+			return true
+	for tower in towers_by_row:
+		if not is_instance_valid(tower):
+			continue
+		var owned_data := tower.get_meta("tower_data", null) as TowerData
+		if _same_tower_type(owned_data, data):
+			return true
+	return false
+
+## Removes duplicate tower types from inventory and anything already deployed.
+func normalize_tower_inventory() -> void:
+	var seen_types: Array[TowerData] = []
+	for deployed in towers_by_row:
+		if not is_instance_valid(deployed):
+			continue
+		var deployed_data := deployed.get_meta("tower_data", null) as TowerData
+		if deployed_data != null and not seen_types.has(deployed_data):
+			seen_types.append(deployed_data)
+
+	var unique_inventory: Array[TowerData] = []
+	for data in tower_inventory:
+		if data == null:
+			continue
+		var duplicate_type := false
+		for seen in seen_types:
+			if _same_tower_type(seen, data):
+				duplicate_type = true
+				break
+		if duplicate_type:
+			continue
+		seen_types.append(data)
+		unique_inventory.append(data)
+
+	if unique_inventory.size() == tower_inventory.size():
+		return
+	tower_inventory = unique_inventory
+	selected_tower_index = clampi(selected_tower_index, -1, tower_inventory.size() - 1) if not tower_inventory.is_empty() else -1
+	_sync_inventory_to_run_state()
+	tower_inventory_changed.emit(tower_inventory)
+
+func _same_tower_type(first: TowerData, second: TowerData) -> bool:
+	if first == null or second == null:
+		return false
+	if first.id != &"" and second.id != &"" and first.id == second.id:
+		return true
+	if first.behavior_id != &"" and second.behavior_id != &"" and first.behavior_id == second.behavior_id:
+		return true
+	if first.resource_path != "" and second.resource_path != "" and first.resource_path == second.resource_path:
+		return true
+	var first_name := first.display_name.strip_edges().to_lower()
+	var second_name := second.display_name.strip_edges().to_lower()
+	return first_name != "" and first_name == second_name
+
+func _make_tower_instance(data: TowerData) -> TowerData:
+	var instance_data := data.duplicate(false) as TowerData
+	instance_data.instance_id = str(ResourceUID.create_id())
+	instance_data.is_dead = false
+	return instance_data
+
+func revive_tower(instance_id: String) -> bool:
+	if instance_id == "":
+		return false
+	for data in tower_inventory:
+		if data != null and data.instance_id == instance_id and data.is_dead:
+			data.is_dead = false
+			if run_state != null:
+				run_state.take_saved_tower_hp(data.get_instance_id())
+			_sync_inventory_to_run_state()
+			tower_inventory_changed.emit(tower_inventory)
+			return true
+	return false
+
+func has_tower_instance(instance_id: String) -> bool:
+	for data in tower_inventory:
+		if data != null and data.instance_id == instance_id:
+			return true
+	return false
 
 ## Selects [param index] in [member tower_inventory], or clears selection if out of range.
 func select_tower(index: int) -> void:
@@ -195,6 +297,12 @@ func rebuild_grid() -> void:
 
 	queue_redraw()
 
+## Refits unit body visuals after an arena layout changes the cell dimensions.
+func sync_unit_visual_sizes() -> void:
+	for node in get_tree().get_nodes_in_group(&"units"):
+		if node != null and is_instance_valid(node) and node.has_method("sync_visual_size_to_cell"):
+			node.call("sync_visual_size_to_cell")
+
 ## Updates [member hovered_cell] from the mouse cursor and triggers a redraw on change.
 func _process(_delta: float) -> void:
 	var new_hover := world_to_cell(get_global_mouse_position())
@@ -215,6 +323,15 @@ func _draw() -> void:
 			elif c == spawn_col:
 				draw_rect(rect, enemy_spawn_col_color, true)
 			draw_rect(rect, Color(1, 1, 1, 0.10), false, 1.0)
+
+	for r in rows:
+		if is_lane_unlocked(r):
+			continue
+		var lane_rect := Rect2(Vector2(0, r) * cell_size, Vector2(float(cols) * cell_size.x, cell_size.y))
+		draw_rect(lane_rect, Color(0.025, 0.035, 0.045, 0.78), true)
+		draw_rect(lane_rect, Color(0.55, 0.65, 0.68, 0.28), false, 2.0)
+		var label_pos := Vector2(12.0, (float(r) + 0.5) * cell_size.y + 7.0)
+		draw_string(ThemeDB.fallback_font, label_pos, "LOCKED", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, Color(0.8, 0.85, 0.86, 0.75))
 
 	if is_valid_cell(hovered_cell):
 		draw_rect(Rect2(Vector2(hovered_cell) * cell_size, cell_size), hover_color, true)
@@ -288,7 +405,31 @@ func get_last_walkable_hero_col() -> int:
 
 ## Returns `true` if [param cell] lies within `[0, cols) x [0, rows)`.
 func is_valid_cell(cell: Vector2i) -> bool:
-	return cell.y >= 0 and cell.y < rows and cell.x >= 0 and cell.x < cols
+	return cell.y >= 0 and cell.y < rows and cell.x >= 0 and cell.x < cols and is_lane_unlocked(cell.y)
+
+## Returns whether [param row] is currently open for play.
+func is_lane_unlocked(row: int) -> bool:
+	return row >= 0 and row < rows and (unlocked_lane_rows.is_empty() or row in unlocked_lane_rows)
+
+## Returns unlocked lane rows in board order.
+func get_unlocked_lane_rows() -> Array[int]:
+	if unlocked_lane_rows.is_empty():
+		var all_rows: Array[int] = []
+		for row in rows:
+			all_rows.append(row)
+		return all_rows
+	return unlocked_lane_rows.duplicate()
+
+## Sets the active rows and redraws their locked/open appearance.
+func set_unlocked_lane_rows(rows_to_unlock: Array) -> void:
+	var next_rows: Array[int] = []
+	for value in rows_to_unlock:
+		var row := int(value)
+		if row >= 0 and row < rows and row not in next_rows:
+			next_rows.append(row)
+	next_rows.sort()
+	unlocked_lane_rows = next_rows
+	queue_redraw()
 
 ## Converts a world-space coordinate into a board grid cell.
 func world_to_cell(world_pos: Vector2) -> Vector2i:
@@ -304,6 +445,8 @@ func find_snap_row(world_pos: Vector2, threshold_px: float) -> int:
 	var best_row := -1
 	var best_dist := threshold_px
 	for r in rows:
+		if not is_lane_unlocked(r):
+			continue
 		var dist := world_pos.distance_to(cell_to_world_center(Vector2i(0, r)))
 		if dist <= best_dist:
 			best_dist = dist
@@ -366,7 +509,7 @@ func _on_hero_tree_exited(player_id: int, hero: Node2D) -> void:
 
 ## Attempts to deploy the selected tower into [param row] or emits [signal tower_adjusted].
 func request_adjust_tower(player_id: int, row: int, action: StringName) -> bool:
-	if game_over or phase != Phase.SETUP or row < 0 or row >= rows:
+	if not can_adjust_towers() or not is_lane_unlocked(row):
 		return false
 
 	if get_lane_tower(row) == null and selected_tower_index >= 0 and selected_tower_index < tower_inventory.size():
@@ -378,7 +521,7 @@ func request_adjust_tower(player_id: int, row: int, action: StringName) -> bool:
 
 ## Removes the tower at [param row], saves its HP if available, and returns it to [member tower_inventory].
 func return_tower_to_inventory(row: int) -> bool:
-	if game_over or phase != Phase.SETUP or row < 0 or row >= rows:
+	if not can_adjust_towers() or not is_lane_unlocked(row):
 		return false
 	if tower_inventory.size() >= MAX_TOWER_INVENTORY:
 		return false
@@ -415,12 +558,14 @@ func _extract_tower_hp(tower: Node2D) -> float:
 
 ## Deploys the tower at [member tower_inventory][index] into [param row] during [enum Phase.SETUP].
 func place_tower_at_row(index: int, row: int) -> bool:
-	if game_over or phase != Phase.SETUP or row < 0 or row >= rows:
+	if not can_adjust_towers() or not is_lane_unlocked(row):
 		return false
 	if index < 0 or index >= tower_inventory.size() or get_lane_tower(row) != null:
 		return false
 
 	var data := tower_inventory[index]
+	if data == null or data.is_dead:
+		return false
 	var saved_hp := run_state.take_saved_tower_hp(data.get_instance_id()) if run_state != null else -1.0
 	if not _spawn_tower_at_row(row, data, saved_hp):
 		return false
@@ -457,12 +602,35 @@ func _spawn_tower_at_row(row: int, data: TowerData, saved_hp: float = -1.0) -> b
 			tower.stats.hp = saved_hp
 
 	tower.set_meta("lane_row", row)
+	if not tower.tower_destroyed.is_connected(_on_tower_destroyed):
+		tower.tower_destroyed.connect(_on_tower_destroyed)
 	towers_container.add_child(tower)
 	tower.global_position = cell_to_world_center(Vector2i(0, row))
 	towers_by_row[row] = tower
+	if phase == Phase.COMBAT and tower.has_method("set_combat_active"):
+		tower.set_combat_active(true)
 
 	_play_place_bounce(tower)
 	return true
+
+func _on_tower_destroyed(tower: Tower) -> void:
+	if tower == null or not is_instance_valid(tower):
+		return
+	var row := int(tower.get_meta("lane_row", -1))
+	if row < 0 or row >= towers_by_row.size() or get_lane_tower(row) != tower:
+		return
+	var data := tower.get_meta("tower_data", null) as TowerData
+	if data == null:
+		return
+	towers_by_row[row] = null
+	data.is_dead = true
+	if not tower_inventory.has(data):
+		tower_inventory.append(data)
+	selected_tower_index = tower_inventory.find(data)
+	if run_state != null:
+		run_state.save_tower_hp(data.get_instance_id(), 0.0)
+	_sync_inventory_to_run_state()
+	tower_inventory_changed.emit(tower_inventory)
 
 ## Returns the valid tower node occupying [param row], or `null`.
 func get_lane_tower(row: int) -> Node2D:
@@ -470,6 +638,9 @@ func get_lane_tower(row: int) -> Node2D:
 		return null
 	var tower := towers_by_row[row]
 	return tower if is_instance_valid(tower) else null
+
+func can_adjust_towers() -> bool:
+	return not game_over and (phase == Phase.SETUP or (allow_tower_adjustments_during_combat and phase == Phase.COMBAT))
 
 ## Updates [member phase] and toggles combat activation across deployed towers and units.
 func set_phase(new_phase: Phase) -> void:
@@ -618,9 +789,9 @@ func _create_feed_ghost(dish: DishData) -> Node2D:
 
 ## Moves a tower from [param from_row] to [param to_row], swapping if [param to_row] is occupied.
 func move_or_swap_tower(from_row: int, to_row: int) -> bool:
-	if game_over or phase != Phase.SETUP or from_row == to_row:
+	if not can_adjust_towers() or from_row == to_row:
 		return false
-	if from_row < 0 or from_row >= rows or to_row < 0 or to_row >= rows:
+	if not is_lane_unlocked(from_row) or not is_lane_unlocked(to_row):
 		return false
 
 	var moving := get_lane_tower(from_row)
@@ -754,9 +925,11 @@ func set_radial_range_preview(
 	queue_redraw()
 	return clamped_aim
 
-## Highlights every valid board cell ahead of the local hero.
+## Highlights the full board path of Water You Doing's left-to-right sweep.
 func set_forward_skill_preview(skill: SkillData, player_id: int = LOCAL_PLAYER_ID) -> Vector2i:
 	skill_preview_cells.clear()
+	skill_preview_hover_shape = 0
+	skill_preview_radius_px = 0.0
 	if skill == null:
 		queue_redraw()
 		return Vector2i(-1, -1)
@@ -767,7 +940,7 @@ func set_forward_skill_preview(skill: SkillData, player_id: int = LOCAL_PLAYER_I
 		return Vector2i(-1, -1)
 
 	for row in rows:
-		for col in range(origin_cell.x + 1, cols):
+		for col in cols:
 			skill_preview_cells.append(Vector2i(col, row))
 
 	queue_redraw()
@@ -788,6 +961,58 @@ func set_hero_row_skill_preview(player_id: int = LOCAL_PLAYER_ID) -> Vector2i:
 	skill_preview_radius_px = 0.0
 	queue_redraw()
 	return origin_cell
+
+## Highlights the 3-cell-wide Water Hammer area aligned to an adjacent cardinal aim cell.
+func set_directional_hammer_skill_preview(origin_cell: Vector2i, aim_cell: Vector2i, extra_length_cells: int = 0) -> bool:
+	skill_preview_cells.clear()
+	skill_preview_hover_shape = 0
+	skill_preview_radius_px = 0.0
+	if not is_valid_cell(origin_cell) or not is_valid_cell(aim_cell):
+		queue_redraw()
+		return false
+	var delta := aim_cell - origin_cell
+	if delta == Vector2i.ZERO:
+		queue_redraw()
+		return false
+	var direction := Vector2i(signi(delta.x), 0) if absi(delta.x) >= absi(delta.y) else Vector2i(0, signi(delta.y))
+	var strike_cell := origin_cell + direction
+	var length_cells := 3.0 + float(maxi(0, extra_length_cells))
+	var center := Vector2(strike_cell) + Vector2(0.5, 0.5) + Vector2(direction) * float(maxi(0, extra_length_cells)) * 0.5
+	var direction_f := Vector2(direction)
+	var perpendicular := Vector2(-direction_f.y, direction_f.x)
+	for row in rows:
+		for col in cols:
+			var cell := Vector2i(col, row)
+			var relative := Vector2(cell) + Vector2(0.5, 0.5) - center
+			if absf(relative.dot(direction_f)) <= length_cells * 0.5 and absf(relative.dot(perpendicular)) <= 1.5:
+				skill_preview_cells.append(cell)
+	queue_redraw()
+	return true
+
+## Highlights the full lane from the hero through the selected board edge.
+func set_directional_lane_skill_preview(origin_cell: Vector2i, aim_cell: Vector2i) -> bool:
+	skill_preview_cells.clear()
+	skill_preview_hover_shape = 0
+	skill_preview_radius_px = 0.0
+	if not is_valid_cell(origin_cell) or not is_valid_cell(aim_cell):
+		queue_redraw()
+		return false
+	var delta := aim_cell - origin_cell
+	if delta.x == 0 and delta.y == 0:
+		queue_redraw()
+		return false
+	if absi(delta.x) >= absi(delta.y):
+		var horizontal_step := signi(delta.x)
+		var end_col := cols if horizontal_step > 0 else -1
+		for col in range(origin_cell.x, end_col, horizontal_step):
+			skill_preview_cells.append(Vector2i(col, origin_cell.y))
+	else:
+		var vertical_step := signi(delta.y)
+		var end_row := rows if vertical_step > 0 else -1
+		for row in range(origin_cell.y, end_row, vertical_step):
+			skill_preview_cells.append(Vector2i(origin_cell.x, row))
+	queue_redraw()
+	return true
 
 ## Populates [member skill_preview_cells] according to [member SkillData.target_shape] around [param center_cell].
 func set_skill_preview(skill: SkillData, center_cell: Vector2i) -> void:

@@ -44,9 +44,9 @@ var _hit_back: Array[Node] = []
 
 func _ready() -> void:
 	super._ready()
+	_update_visual_base_scale()
 	_sync_hitbox_to_lane()
 	refresh_base_shape()
-	_apply_size_scale()
 	_refresh_damage_scaled_size()
 
 func _apply_size_scale() -> void:
@@ -70,14 +70,19 @@ func _update_visual_base_scale() -> void:
 func _sync_hitbox_to_lane() -> void:
 	if collision_shape == null or collision_shape.shape == null:
 		return
-	var target_h: float = hitbox_size if hitbox_size > 0.0 else lane_height
+	var sprite := get_node_or_null("Sprite2D") as Sprite2D
+	var texture_size := sprite.texture.get_size() if sprite != null and sprite.texture != null else Vector2.ZERO
+	var visual_size := texture_size * _visual_base_scale
+	if visual_size.x <= 0.0 or visual_size.y <= 0.0:
+		var target_size := hitbox_size if hitbox_size > 0.0 else lane_height * 0.33
+		visual_size = Vector2(target_size, target_size)
 	if collision_shape.shape is RectangleShape2D:
 		var rect := (collision_shape.shape as RectangleShape2D).duplicate() as RectangleShape2D
-		rect.size.y = target_h
+		rect.size = visual_size
 		collision_shape.shape = rect
 	elif collision_shape.shape is CircleShape2D:
 		var circle := (collision_shape.shape as CircleShape2D).duplicate() as CircleShape2D
-		circle.radius = target_h * 0.5
+		circle.radius = maxf(visual_size.x, visual_size.y) * 0.5
 		collision_shape.shape = circle
 
 func setup(dir: Vector2, dmg: int, owner_tower: Node2D = null, dmg_type: UnitStats.DamageType = UnitStats.DamageType.PHYSICAL) -> void:
@@ -98,6 +103,7 @@ func setup(dir: Vector2, dmg: int, owner_tower: Node2D = null, dmg_type: UnitSta
 		set_wave_haste(true)
 	if owner_tower != null and owner_tower.has_method("resolve_board"):
 		_board = owner_tower.resolve_board() as Board
+	_update_visual_base_scale()
 	_sync_hitbox_to_lane()
 	refresh_base_shape()
 	_apply_size_scale()
@@ -137,9 +143,17 @@ func _on_area_entered(area: Area2D) -> void:
 		return
 
 	hit_list.append(enemy)
+	var enemy_was_alive := not _is_enemy_defeated(enemy)
 	enemy.take_damage(damage, damage_type)
-	if is_instance_valid(_owner_tower) and _owner_tower is Pearly and (_owner_tower as Pearly).record_projectile_unit_hit():
+	if enemy_was_alive and _is_enemy_defeated(enemy) and is_instance_valid(_owner_tower) and _owner_tower is Pearly and (_owner_tower as Pearly).record_projectile_kill():
 		damage += (_owner_tower as Pearly).get_damage_per_unit_hit()
 		_refresh_damage_scaled_size()
 	enemy_hit.emit(enemy as Unit)
 	_on_hit(enemy)
+
+func _is_enemy_defeated(enemy: Node) -> bool:
+	if enemy == null or not is_instance_valid(enemy):
+		return true
+	if enemy.has_method("is_downed") and bool(enemy.call("is_downed")):
+		return true
+	return "hp" in enemy and float(enemy.get("hp")) <= 0.0

@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://d7t4mmpphk2o"]
+
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://bm6idxn2avb8i" path="res://combat/units/ability_data.gd" id="1_o65n1"]
+[ext_resource type="Script" uid="uid://bd638e3mh1h0c" path="res://combat/tables/unit_stats.gd" id="2_stats"]
+[ext_resource type="PackedScene" uid="uid://cit10mydyqhu0" path="res://combat/units/towers/barry/barry.tscn" id="3_scene"]
+[ext_resource type="PackedScene" path="res://combat/units/towers/barry/barry_projectile.tscn" id="4_projectile"]
+[ext_resource type="Texture2D" uid="uid://cnu15vat63sis" path="res://combat/units/towers/barry/barry.svg" id="5_icon"]
+
+[sub_resource type="Resource" id="BarryStats"]
+script = ExtResource("2_stats")
+unit_resource_name = "Charge"
+start_resource = 0.0
+attack_damage = 34
+magic_damage = 34
+attack_range = 1000.0
+default_damage_type = 1
+
+[resource]
+script = ExtResource("1_data")
+id = &"barry"
+behavior_id = &"barry"
+display_name = "Barry"
+description = "Conjures a long barracuda projectile that slices through enemies in his lane. At max Charge, his next three attacks send a barracuda through every lane."
+icon = ExtResource("5_icon")
+scene = ExtResource("3_scene")
+stats = SubResource("BarryStats")
+projectile_scene = ExtResource("4_projectile")
+projectile_speed = 720.0
+projectile_max_distance = 1400.0
+projectile_hitbox_height = 24.0

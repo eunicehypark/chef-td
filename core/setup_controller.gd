@@ -83,7 +83,7 @@ func bind(
 
 	if tower_inventory_window != null:
 		if tower_inventory_window.has_method("setup"):
-			tower_inventory_window.call("setup", board, Board.MAX_TOWER_INVENTORY)
+			tower_inventory_window.call("setup", board, Board.MAX_TOWER_INVENTORY, cooking_controller)
 		var place_cb := Callable(self, "_on_tower_place_requested")
 		if tower_inventory_window.has_signal(&"place_requested") and not tower_inventory_window.is_connected(&"place_requested", place_cb):
 			tower_inventory_window.connect(&"place_requested", place_cb)
@@ -108,11 +108,13 @@ func sync_skills_from_hero(hero: Node) -> void:
 	skill_bar.refresh_labels()
 
 func _process(_delta: float) -> void:
-	if board == null or board.game_over or board.phase != Board.Phase.SETUP:
+	if board == null or not board.can_adjust_towers():
 		return
 	var mouse_pos := board.get_global_mouse_position()
 
 	if _is_feeding_active():
+		if board.phase == Board.Phase.COMBAT:
+			return
 		if is_interacting():
 			clear_interaction()
 		else:
@@ -210,7 +212,7 @@ func _maybe_reopen_tower_inventory() -> void:
 	if not _reopen_tower_inventory_on_end:
 		return
 	_reopen_tower_inventory_on_end = false
-	if board == null or board.game_over or board.phase != Board.Phase.SETUP:
+	if board == null or not board.can_adjust_towers():
 		return
 	if _is_feeding_active():
 		return
@@ -242,10 +244,12 @@ func _cancel_feed_mode() -> void:
 		_maybe_reopen_feed_inventory_window()
 
 func handle_unhandled_input(event: InputEvent) -> bool:
-	if board == null or board.game_over or board.phase != Board.Phase.SETUP:
+	if board == null or not board.can_adjust_towers():
 		return false
 
 	if _is_feeding_active():
+		if board.phase == Board.Phase.COMBAT:
+			return false
 		if event is InputEventMouseButton and event.pressed:
 			var mb := event as InputEventMouseButton
 			if mb.button_index == MOUSE_BUTTON_LEFT:
@@ -414,7 +418,7 @@ func _on_tower_moved(from_row: int, to_row: int) -> void:
 	_maybe_reopen_tower_inventory()
 
 func _on_passive_toggled(slot: int, skill: SkillData, enabled: bool) -> void:
-	if board == null or board.phase != Board.Phase.SETUP:
+	if board == null or not board.can_adjust_towers():
 		return
 	if _notify.is_valid():
 		_notify.call("%s: %s" % [skill.display_name, "ON" if enabled else "OFF"])
@@ -432,6 +436,11 @@ func _on_feed_mode_changed(active: bool, _dish: DishData) -> void:
 
 func _on_dish_fed(dish: DishData, target: Node) -> void:
 	dish_fed.emit(dish, target)
+	# Skill-upgrade dishes are applied immediately by CookingController with a
+	# selected skill ID. They must not go through the ordinary delayed feed path,
+	# which has no selected skill and would report the targeted effect as invalid.
+	if dish != null and dish.is_skill_upgrade_dish():
+		return
 	if dish == null or not (target is Node2D) or board == null:
 		if cooking_controller != null:
 			cooking_controller.complete_unit_dish_feed(dish, target)

@@ -1,0 +1,48 @@
+[gd_resource type="SpriteFrames" load_steps=8 format=3]
+
+[ext_resource type="Texture2D" path="res://combat/units/heroes/talax/talax_sprite-ph.bmp" id="1_idle"]
+[ext_resource type="Texture2D" path="res://combat/units/heroes/talax/atk_basic_frame_1.png" id="2_attack_1"]
+[ext_resource type="Texture2D" path="res://combat/units/heroes/talax/atk_basic_frame_2.png" id="3_attack_2"]
+[ext_resource type="Texture2D" path="res://combat/units/heroes/talax/atk_basic_frame_3.png" id="4_attack_3"]
+[ext_resource type="Texture2D" path="res://combat/units/heroes/talax/atk_basic_frame_4.png" id="5_attack_4"]
+[ext_resource type="Texture2D" path="res://combat/units/heroes/talax/atk_basic_frame_5.png" id="6_attack_5"]
+[ext_resource type="Texture2D" path="res://combat/units/heroes/talax/atk_basic_frame_6.png" id="7_attack_6"]
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("1_idle")
+}],
+"loop": true,
+"name": &"default",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 4.0,
+"texture": ExtResource("2_attack_1")
+}, {
+"duration": 1.0,
+"texture": ExtResource("3_attack_2")
+}, {
+"duration": 1.0,
+"texture": ExtResource("4_attack_3")
+}],
+"loop": false,
+"name": &"attack",
+"speed": 12.0
+}, {
+"frames": [{
+"duration": 4.0,
+"texture": ExtResource("5_attack_4")
+}, {
+"duration": 1.0,
+"texture": ExtResource("6_attack_5")
+}, {
+"duration": 1.0,
+"texture": ExtResource("7_attack_6")
+}],
+"loop": false,
+"name": &"attack_alt",
+"speed": 12.0
+}]

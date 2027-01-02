@@ -1,7 +1,7 @@
 class_name TrailMapWidget
 extends VBoxContainer
 
-@export var placeholder_panel_size: Vector2 = Vector2(56, 44)
+@export var placeholder_panel_size: Vector2 = Vector2(42, 33)
 @export var now_highlight_color: Color = Color(1.0, 0.78, 0.25, 1.0)
 @export var now_boss_highlight_color: Color = Color(1.0, 0.32, 0.32, 1.0)
 @export var now_hold_highlight_color: Color = Color(0.45, 0.85, 1.0, 1.0)
@@ -32,10 +32,10 @@ var _now_pulse_tween: Tween
 var _last_pulse_mode: String = ""
 
 func _ready() -> void:
-	custom_minimum_size.x = maxf(custom_minimum_size.x, 128.0)
+	custom_minimum_size.x = maxf(custom_minimum_size.x, 96.0)
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	if not _bind_scene_nodes():
-		add_theme_constant_override("separation", 6)
+		add_theme_constant_override("separation", 4)
 		_build_fallback_ui()
 	_refresh()
 

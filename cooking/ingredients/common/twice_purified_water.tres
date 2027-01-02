@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="IngredientData" format=3]
+
+[ext_resource type="Texture2D" path="res://cooking/dishes/pure_water-ph.png" id="1_icon"]
+[ext_resource type="Script" path="res://cooking/ingredients/ingredient_data.gd" id="2_ingredient"]
+
+[resource]
+script = ExtResource("2_ingredient")
+id = &"twice_purified_water"
+display_name = "Twice Purified Water"
+icon = ExtResource("1_icon")
+description = "Pure Water purified a second time in the Pot."
+hero_id = &"talax"
+can_drop_from_enemies = false

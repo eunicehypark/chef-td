@@ -171,11 +171,13 @@ func is_recipe_unlocked(dish: DishData) -> bool:
 		return false
 	if dish.required_tower_id != &"" and not _has_required_tower(dish.required_tower_id):
 		return false
-	if dish.upgrade_skill_id != &"":
+	if dish.is_skill_upgrade_dish():
 		if _dish_pouch != null and _dish_pouch.has_dish(dish):
 			return true
-		if _run_state != null and bool(_run_state.unlocked_skill_ids.get(dish.upgrade_skill_id, false)):
-			return true
+		if _run_state != null:
+			for skill_id in dish.get_upgrade_skill_ids():
+				if bool(_run_state.unlocked_skill_ids.get(skill_id, false)):
+					return true
 		var hero_value: Variant = _hero_node_getter.call() if _hero_node_getter.is_valid() else null
 		if hero_value is Node and hero_value.has_method("has_dish_upgrade"):
 			return bool(hero_value.call("has_dish_upgrade", dish))
@@ -192,9 +194,10 @@ func is_recipe_unlocked(dish: DishData) -> bool:
 func _has_required_tower(tower_id: StringName) -> bool:
 	if tower_id == &"":
 		return true
-	var world_board: Variant = _world.get("board") if _world != null and "board" in _world else null
-	if world_board is Board:
-		var board_ref := world_board as Board
+	var board_ref := _world as Board
+	if board_ref == null and _world != null and "board" in _world:
+		board_ref = _world.get("board") as Board
+	if board_ref != null:
 		for tower_data in board_ref.tower_inventory:
 			if tower_data != null and tower_data.id == tower_id:
 				return true
@@ -235,7 +238,7 @@ func _hero_can_use_recipe(dish: DishData) -> bool:
 func unlock_recipe(dish: DishData, notify: bool = true, upgrade_target: Node = null) -> bool:
 	if dish == null:
 		return false
-	if dish.upgrade_skill_id != &"" and not _can_unlock_upgrade_recipe(dish, upgrade_target):
+	if dish.is_skill_upgrade_dish() and not _can_unlock_upgrade_recipe(dish, upgrade_target):
 		return false
 	var key := _recipe_key(dish)
 	if key == "":
@@ -262,21 +265,23 @@ func unlock_recipe(dish: DishData, notify: bool = true, upgrade_target: Node = n
 	return false
 
 func _can_unlock_upgrade_recipe(dish: DishData, target: Node = null) -> bool:
-	if dish == null or dish.upgrade_skill_id == &"":
+	if dish == null or not dish.is_skill_upgrade_dish():
 		return false
-	if _run_state != null and bool(_run_state.unlocked_skill_ids.get(dish.upgrade_skill_id, false)):
-		return true
+	if _run_state != null:
+		for skill_id in dish.get_upgrade_skill_ids():
+			if bool(_run_state.unlocked_skill_ids.get(skill_id, false)):
+				return true
 	return _has_applied_dish_upgrade(dish, target)
 
 func unlock_upgrade_recipes_for_skill(skill_id: StringName) -> void:
 	if skill_id == &"" or _run_state == null or not bool(_run_state.unlocked_skill_ids.get(skill_id, false)):
 		return
 	for dish in recipes:
-		if dish != null and dish.upgrade_skill_id == skill_id:
+		if dish != null and dish.supports_skill_upgrade(skill_id):
 			unlock_recipe(dish, true)
 
 func _has_applied_dish_upgrade(dish: DishData, target: Node = null) -> bool:
-	if dish == null or dish.upgrade_skill_id == &"":
+	if dish == null or not dish.is_skill_upgrade_dish():
 		return false
 	if target != null and is_instance_valid(target) and target.has_method("has_dish_upgrade"):
 		return bool(target.call("has_dish_upgrade", dish))
@@ -423,7 +428,7 @@ func preview_pot(slots: Array[IngredientData], pot_capacity: int) -> Dictionary:
 	var locked_match := find_matching_recipe(slots, true) if matched == null else null
 	if locked_match == matched:
 		locked_match = null
-	var locked_upgrade := locked_match != null and locked_match.upgrade_skill_id != &""
+	var locked_upgrade := locked_match != null and locked_match.is_skill_upgrade_dish()
 	var result_dish := matched if matched != null else (locked_match if locked_upgrade else fallback_dish)
 	var can_cook := false
 	var missing_apparatus := false
@@ -496,7 +501,7 @@ func cook_ingredients(
 
 	var matched := find_matching_recipe(offered)
 	var locked_match := find_matching_recipe(offered, true) if matched == null else null
-	var locked_upgrade := locked_match != null and locked_match.upgrade_skill_id != &""
+	var locked_upgrade := locked_match != null and locked_match.is_skill_upgrade_dish()
 	var is_fallback := matched == null and not locked_upgrade
 	var result_dish := matched if matched != null else (locked_match if locked_upgrade else fallback_dish)
 	if result_dish == null:
@@ -616,8 +621,12 @@ func has_ingredients_for_dish(dish: DishData) -> bool:
 			return false
 	return true
 
+## Returns whether a recipe's output is reserved for the Purifying Station.
+func is_purifier_station_recipe(dish: DishData) -> bool:
+	return dish != null and dish.output_ingredient != null and dish.required_apparatus != null and dish.required_apparatus.kind == CookingApparatusData.Kind.VIAL
+
 func can_cook_dish(dish: DishData) -> bool:
-	if dish == null or not _hero_can_use_recipe(dish) or not has_ingredients_for_dish(dish):
+	if dish == null or is_purifier_station_recipe(dish) or not _hero_can_use_recipe(dish) or not has_ingredients_for_dish(dish):
 		return false
 	if dish.required_tower_id != &"" and not _has_required_tower(dish.required_tower_id):
 		return false
@@ -632,6 +641,9 @@ func can_cook_dish(dish: DishData) -> bool:
 	return true
 
 func cook_dish(dish: DishData) -> bool:
+	if is_purifier_station_recipe(dish):
+		_push_notify("%s can only be prepared at the Purifying Station." % dish.display_name if dish != null else "This ingredient can only be prepared at the Purifying Station.")
+		return false
 	if not can_cook_dish(dish):
 		var apparatus_check: CookingApparatusData = dish.required_apparatus if dish != null else null
 		if dish != null and apparatus_check != null and not has_apparatus_for_dish(dish):
@@ -791,7 +803,7 @@ static func format_modifier(mod: Variant) -> String:
 	return str(mod)
 
 func begin_feed_selection(dish: DishData) -> void:
-	if dish == null or dish.upgrade_skill_id != &"" or not prepared_dishes.has(dish):
+	if dish == null or dish.is_skill_upgrade_dish() or not prepared_dishes.has(dish):
 		return
 	pending_feed_dish = dish
 	feed_mode_changed.emit(true, dish)
@@ -856,7 +868,7 @@ func try_feed_at_world_pos(world_pos: Vector2, hover_radius: float = 44.0) -> bo
 func feed_dish_to_target(dish: DishData, target: Node, stay_in_feed_mode: bool = false) -> bool:
 	if dish == null or target == null or not is_instance_valid(target):
 		return false
-	if dish.upgrade_skill_id != &"":
+	if dish.is_skill_upgrade_dish():
 		return false
 	if dish.application_scope != DishData.ApplicationScope.UNIT:
 		return false
@@ -869,10 +881,6 @@ func feed_dish_to_target(dish: DishData, target: Node, stay_in_feed_mode: bool =
 	if not can_apply_dish(dish):
 		_push_notify("No more applications of %s are available this run." % _dish_name(dish))
 		return false
-	if dish.upgrade_skill_id != &"" and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
-		_push_notify("%s is already upgraded by %s." % [dish.upgrade_skill_id, _dish_name(dish)])
-		return false
-
 	var is_debug_infinite := _debug_infinite_dishes.has(dish)
 	if not is_debug_infinite:
 		prepared_dishes.remove_at(idx)
@@ -899,28 +907,35 @@ func complete_unit_dish_feed(dish: DishData, target: Node) -> bool:
 	return true
 
 ## Cooks and immediately feeds an upgrade dish during setup, preserving the normal feed path/signals.
-func cook_and_feed_upgrade(dish: DishData, target: Node) -> bool:
-	if dish == null or dish.upgrade_skill_id == &"" or target == null or not is_instance_valid(target):
+func cook_and_feed_upgrade(dish: DishData, target: Node, skill_id: StringName = &"") -> bool:
+	if dish == null or not dish.is_skill_upgrade_dish() or target == null or not is_instance_valid(target):
+		return false
+	if skill_id == &"":
+		var supported_ids := dish.get_upgrade_skill_ids()
+		if supported_ids.size() != 1:
+			return false
+		skill_id = supported_ids[0]
+	if not dish.supports_skill_upgrade(skill_id):
 		return false
 	if not _is_valid_dish_target(dish, target) or not _hero_can_use_recipe(dish):
 		return false
 	if not can_apply_dish(dish):
 		return false
-	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
+	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish, skill_id)):
 		return false
-	var prepared_index := _find_prepared_upgrade_index(dish)
+	var prepared_index := _find_prepared_upgrade_index(dish, skill_id)
 	if prepared_index < 0:
 		return false
-	return _apply_prepared_upgrade_dish(prepared_dishes[prepared_index], target)
+	return _apply_prepared_upgrade_dish(prepared_dishes[prepared_index], target, skill_id)
 
-func _apply_prepared_upgrade_dish(dish: DishData, target: Node) -> bool:
-	if dish == null or dish.upgrade_skill_id == &"" or not prepared_dishes.has(dish):
+func _apply_prepared_upgrade_dish(dish: DishData, target: Node, skill_id: StringName) -> bool:
+	if dish == null or not dish.supports_skill_upgrade(skill_id) or not prepared_dishes.has(dish):
 		return false
 	if not _is_valid_dish_target(dish, target) or not _hero_can_use_recipe(dish) or not can_apply_dish(dish):
 		return false
-	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
+	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish, skill_id)):
 		return false
-	if not _apply_dish_to_target(dish, target):
+	if not _apply_dish_to_target(dish, target, skill_id):
 		return false
 	_record_dish_application(dish)
 	var is_debug_infinite := _debug_infinite_dishes.has(dish)
@@ -931,17 +946,23 @@ func _apply_prepared_upgrade_dish(dish: DishData, target: Node) -> bool:
 		feed_mode_changed.emit(false, null)
 	dishes_changed.emit(prepared_dishes.duplicate())
 	dish_fed.emit(dish, target)
-	_push_notify("Upgraded %s with %s." % [dish.upgrade_skill_id, _dish_name(dish)])
+	_push_notify("Upgraded %s with %s." % [String(skill_id), _dish_name(dish)])
 	return true
 
-func _apply_dish_to_target(dish: DishData, target: Node) -> bool:
+func _apply_dish_to_target(dish: DishData, target: Node, skill_id: StringName = &"") -> bool:
 	if dish == null or target == null or not is_instance_valid(target):
 		return false
+	var has_applicable_effect := dish.effects.is_empty()
 	for effect in dish.effects:
-		if effect == null or not effect.can_apply_to_unit(target):
+		if effect == null or (effect.skill_id != &"" and effect.skill_id != skill_id):
+			continue
+		has_applicable_effect = true
+		if not effect.can_apply_to_unit(target):
 			return false
+	if not has_applicable_effect:
+		return false
 	if target.has_method("apply_dish"):
-		target.call("apply_dish", dish)
+		target.call("apply_dish", dish, skill_id)
 		return true
 	if target.has_method("receive_dish"):
 		target.call("receive_dish", dish)
@@ -991,21 +1012,28 @@ func _record_dish_application(dish: DishData) -> void:
 	if key != &"":
 		_run_state.record_dish_application(key)
 
-func can_apply_upgrade_dish(dish: DishData, target: Node) -> bool:
-	if dish == null or dish.upgrade_skill_id == &"" or target == null or not is_instance_valid(target):
+func can_apply_upgrade_dish(dish: DishData, target: Node, skill_id: StringName = &"") -> bool:
+	if dish == null or not dish.is_skill_upgrade_dish() or target == null or not is_instance_valid(target):
+		return false
+	if skill_id == &"":
+		var supported_ids := dish.get_upgrade_skill_ids()
+		if supported_ids.size() != 1:
+			return false
+		skill_id = supported_ids[0]
+	if not dish.supports_skill_upgrade(skill_id):
 		return false
 	if not _is_valid_dish_target(dish, target) or not _hero_can_use_recipe(dish):
 		return false
-	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish)):
+	if not dish.upgrade_stackable and target.has_method("has_dish_upgrade") and bool(target.call("has_dish_upgrade", dish, skill_id)):
 		return false
-	return can_apply_dish(dish) and _find_prepared_upgrade_index(dish) >= 0
+	return can_apply_dish(dish) and _find_prepared_upgrade_index(dish, skill_id) >= 0
 
-func _find_prepared_upgrade_index(dish: DishData) -> int:
-	if dish == null or dish.upgrade_skill_id == &"":
+func _find_prepared_upgrade_index(dish: DishData, skill_id: StringName) -> int:
+	if dish == null or not dish.supports_skill_upgrade(skill_id):
 		return -1
 	for i in prepared_dishes.size():
 		var prepared := prepared_dishes[i]
-		if prepared != null and prepared.upgrade_skill_id == dish.upgrade_skill_id:
+		if prepared != null and prepared.supports_skill_upgrade(skill_id) and (prepared == dish or _recipe_key(prepared) == _recipe_key(dish)):
 			return i
 	return -1
 
@@ -1042,11 +1070,20 @@ func grant_prepared_dish(dish: DishData, amount: int = 1) -> bool:
 	return true
 
 ## Returns whether [param target] is a living ally permitted by [param dish].
+func can_feed_dish_to_target(dish: DishData, target: Node) -> bool:
+	return _is_valid_dish_target(dish, target)
+
 func _is_valid_dish_target(dish: DishData, target: Node) -> bool:
 	if dish == null or target == null or not is_instance_valid(target):
 		return false
 	if not dish.can_feed_target(target):
 		return false
+	if target is Unit and not dish.is_skill_upgrade_dish():
+		for effect in dish.effects:
+			if effect == null or effect.skill_id != &"":
+				continue
+			if not effect.can_apply_to_unit(target as Unit):
+				return false
 	if "is_downed" in target and bool(target.get("is_downed")):
 		return false
 	if "hp" in target and float(target.get("hp")) <= 0.0:
@@ -1068,6 +1105,22 @@ func clear_run_dishes() -> void:
 	var empty_dishes: Array[DishData] = []
 	dishes_changed.emit(empty_dishes)
 	feed_mode_changed.emit(false, null)
+
+func get_prepared_dish_count_by_id(dish_id: StringName) -> int:
+	var count := 0
+	for dish in prepared_dishes:
+		if dish != null and StringName(dish.uid) == dish_id:
+			count += 1
+	return count
+
+func consume_prepared_dish_by_id(dish_id: StringName) -> bool:
+	for i in range(prepared_dishes.size()):
+		var dish := prepared_dishes[i]
+		if dish != null and StringName(dish.uid) == dish_id:
+			prepared_dishes.remove_at(i)
+			dishes_changed.emit(prepared_dishes.duplicate())
+			return true
+	return false
 
 static func get_dish_apparatus_cost(dish: DishData) -> int:
 	if dish == null:

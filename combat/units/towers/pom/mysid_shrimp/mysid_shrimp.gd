@@ -93,11 +93,14 @@ func _clear_board_cell_lock() -> void:
 				board.set_meta(&"occupied_summon_cells", locked)
 	occupied_cell = Vector2i(-1, -1)
 
+func clear_board_cell_lock() -> void:
+	_clear_board_cell_lock()
+
 ## Applies a dish's stat modifiers/effects and grants optional nutrient growth.
-func apply_dish(dish: DishData) -> void:
+func apply_dish(dish: DishData, selected_skill_id: StringName = &"") -> void:
 	if dish == null:
 		return
-	super.apply_dish(dish)
+	super.apply_dish(dish, selected_skill_id)
 	if feed_nutrient_bonus > 0.0 and not is_downed and hp > 0.0:
 		add_nutrients(feed_nutrient_bonus)
 	for eff in dish.special_effects:

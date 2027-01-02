@@ -103,6 +103,8 @@ static func _bind_combat(main: MainGame, run_state: RunState) -> void:
 
 	if combat.wave_spawner != null:
 		_connect_once(combat.wave_spawner, &"final_boss_defeated", Callable(main, "_on_final_boss_defeated"))
+		_connect_once(combat.wave_spawner, &"wave_spawns_finished", Callable(main, "_on_kitchen_wave_spawns_finished"))
+		_connect_once(combat.wave_spawner, &"wave_enemies_cleared", Callable(main, "_on_kitchen_wave_enemies_cleared"))
 	if combat.retry_button != null:
 		_connect_once(combat.retry_button, &"pressed", Callable(main, "_on_reset_pressed"))
 

@@ -1,0 +1,37 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://combat/units/enemies/camp_enemy.gd" id="1_camp"]
+[ext_resource type="Resource" path="res://combat/units/enemies/camp_enemy_stats.tres" id="2_stats"]
+[ext_resource type="PackedScene" path="res://ui/health_bar.tscn" id="3_health"]
+[ext_resource type="Texture2D" path="res://combat/units/enemies/camp_enemy.png" id="4_camp_icon"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_hurtbox"]
+size = Vector2(48, 48)
+
+[node name="Camp" type="Node2D" groups=["enemies"]]
+script = ExtResource("1_camp")
+stats = ExtResource("2_stats")
+unit_name = "Camp"
+attack_range = 16.0
+move_speed = 0.0
+contact_damage = 0
+show_range_indicator = false
+
+[node name="Visuals" type="Node2D" parent="."]
+
+[node name="Body" type="Node2D" parent="Visuals"]
+
+[node name="CampIcon" type="Sprite2D" parent="Visuals/Body"]
+scale = Vector2(0.75, 0.75)
+texture = ExtResource("4_camp_icon")
+
+[node name="HurtboxArea" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HurtboxArea"]
+shape = SubResource("RectangleShape2D_hurtbox")
+
+[node name="HealthBar" parent="." instance=ExtResource("3_health")]
+
+[node name="AttackTimer" type="Timer" parent="."]

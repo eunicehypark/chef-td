@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://ces21ne5v4df2"]
+
+[ext_resource type="PackedScene" uid="uid://me60hnrxlci" path="res://combat/units/towers/tower.tscn" id="1_tower"]
+[ext_resource type="Script" uid="uid://cuhha8xk86cfv" path="res://combat/units/towers/illio/illio.gd" id="2_illio"]
+[ext_resource type="Texture2D" uid="uid://bvrnjukt6xi4n" path="res://combat/units/towers/illio/ilio.png" id="3_illio"]
+
+[node name="Tower" unique_id=1251704422 instance=ExtResource("1_tower")]
+script = ExtResource("2_illio")
+yeti_drain_per_second = 5.0
+yeti_damage_max_hp_fraction = 0.12
+ice_damage = 12
+ice_stun_seconds = 0.5
+
+[node name="Sprite2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="0" unique_id=1760484994]
+scale = Vector2(0.48, 0.48)
+texture = ExtResource("3_illio")
+flip_h = true
+
+[node name="Polygon2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="1" unique_id=26351843]
+visible = false

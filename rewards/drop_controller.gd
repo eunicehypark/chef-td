@@ -2,6 +2,9 @@
 class_name DropController
 extends RefCounted
 
+const MONSTER_VIAL: CookingApparatusData = preload("res://cooking/apparatus/vial.tres")
+const MONSTER_VIAL_DROP_CHANCE := 0.25
+
 ## Emitted with summary lines when drops are granted from a source.
 signal drops_granted(summary: PackedStringArray, source: String)
 ## Emitted for each ingredient dropped by an enemy, before its HUD pickup visual.
@@ -39,6 +42,7 @@ var _get_world: Callable = Callable()
 var _get_hero_id: Callable = Callable()
 var _notify: Callable = Callable()
 var _registered_enemies: Dictionary = {} # instance_id -> Enemy
+var _water_use_fractional_units: float = 0.0
 
 ## Initializes the controller and optionally binds pouches and callbacks.
 func _init(
@@ -104,12 +108,34 @@ func bind_tables(
 ## Clears run-scoped pouches and registered enemy drop listeners.
 func reset_run_state() -> void:
 	_registered_enemies.clear()
+	_water_use_fractional_units = 0.0
 	if ingredient_pouch != null:
 		ingredient_pouch.clear()
 	if apparatus_pouch != null:
 		apparatus_pouch.clear()
 	if dish_pouch != null:
 		dish_pouch.clear()
+
+## Rolls once per full resource unit spent and grants any successful ingredient drops.
+func roll_per_unit_ingredient_drop(
+	amount_used: float,
+	ingredient: IngredientData,
+	chance_per_unit: float,
+	source_label: String,
+	world_position: Vector2
+) -> int:
+	if amount_used <= 0.0 or ingredient == null:
+		return 0
+	var accumulated_units := _water_use_fractional_units + amount_used
+	var roll_count := floori(accumulated_units)
+	_water_use_fractional_units = accumulated_units - float(roll_count)
+	var drops: Array[IngredientData] = []
+	for _roll_index in roll_count:
+		if _rng.randf() < clampf(chance_per_unit, 0.0, 1.0):
+			drops.append(ingredient)
+	if not drops.is_empty():
+		grant_ingredients(drops, source_label, world_position)
+	return drops.size()
 
 ## Connects drop signals on an enemy once and tracks cleanup on tree exit.
 func register_enemy_drop_source(enemy: Enemy) -> void:
@@ -213,7 +239,7 @@ func roll_outcome_table_drafts(
 		while added < target_towers and attempts < target_towers * 8:
 			attempts += 1
 			var tower := t_table.roll_drop(_rng, enemy_tier)
-			if tower == null:
+			if tower == null or _is_tower_already_owned(tower):
 				continue
 			if _append_unique_entry(entries, seen_keys, _make_tower_entry(tower, enemy_tier)):
 				added += 1
@@ -304,7 +330,7 @@ func build_draft_pool(
 
 		if tower_drop_table != null and roll_selector < 0.55:
 			var tower := tower_drop_table.roll_drop(_rng, tier)
-			if tower != null:
+			if tower != null and not _is_tower_already_owned(tower):
 				_append_unique_entry(pool, seen_keys, _make_tower_entry(tower, tier))
 			continue
 
@@ -327,7 +353,7 @@ func build_draft_pool(
 		var shuffled := tower_pool.duplicate()
 		shuffled.shuffle()
 		for tower in shuffled:
-			if tower == null:
+			if tower == null or _is_tower_already_owned(tower):
 				continue
 			_append_unique_entry(pool, seen_keys, _make_tower_entry(tower, tier))
 			if pool.size() >= target:
@@ -382,6 +408,10 @@ func _on_enemy_drops_rolled(
 		if ingredient != null:
 			enemy_ingredient_dropped.emit(ingredient, _world_pos)
 	var summary := _grant_ingredient_list(drops)
+	if apparatus_pouch != null and _rng.randf() < MONSTER_VIAL_DROP_CHANCE:
+		var added_vials := apparatus_pouch.add_charges(MONSTER_VIAL, 1)
+		if added_vials > 0:
+			summary.append("+%d Vial" % added_vials)
 	if not summary.is_empty():
 		drops_granted.emit(summary, "Enemy (%s)" % _tier_key(tier))
 		if _notify.is_valid():
@@ -556,6 +586,10 @@ func _resolve_board() -> Board:
 	if world is Node and "board" in world and world.board is Board:
 		return world.board as Board
 	return null
+
+func _is_tower_already_owned(tower: TowerData) -> bool:
+	var board := _resolve_board()
+	return board != null and board.has_tower_type(tower)
 
 func _resolve_hero_id() -> StringName:
 	if not _get_hero_id.is_valid():

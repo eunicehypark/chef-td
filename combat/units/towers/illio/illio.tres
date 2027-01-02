@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="TowerData" format=3 uid="uid://bom1oe24toohk"]
+
+[ext_resource type="Script" uid="uid://bm6idxn2avb8i" path="res://combat/units/ability_data.gd" id="1_5jin4"]
+[ext_resource type="Script" uid="uid://dvcpsl31conjf" path="res://combat/units/towers/tower_data.gd" id="1_data"]
+[ext_resource type="Script" uid="uid://bd638e3mh1h0c" path="res://combat/tables/unit_stats.gd" id="2_stats"]
+[ext_resource type="PackedScene" uid="uid://ces21ne5v4df2" path="res://combat/units/towers/illio/illio.tscn" id="3_scene"]
+[ext_resource type="Texture2D" uid="uid://bvrnjukt6xi4n" path="res://combat/units/towers/illio/ilio.png" id="4_icon"]
+
+[sub_resource type="Resource" id="IllioStats"]
+script = ExtResource("2_stats")
+max_hp = 500
+hp_regen = 0.0
+unit_resource_name = "Spirit"
+start_resource = 0.0
+resource_regen = 8.0
+attack_damage = 12
+magic_damage = 12
+attack_range = 900.0
+default_damage_type = 1
+
+[resource]
+script = ExtResource("1_data")
+id = &"illio"
+behavior_id = &"illio"
+display_name = "Illio"
+description = "Calls down a shard of ice that damages and stuns enemies in a 3x3 area. At full Spirit, Illio becomes a Yeti: close-range magic attacks hit enemies around him and scale with his max HP."
+icon = ExtResource("4_icon")
+scene = ExtResource("3_scene")
+stats = SubResource("IllioStats")
+fire_interval = 1.5

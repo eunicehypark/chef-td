@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://cit10mydyqhu0"]
+
+[ext_resource type="PackedScene" uid="uid://me60hnrxlci" path="res://combat/units/towers/tower.tscn" id="1_tower"]
+[ext_resource type="Script" uid="uid://ocsim5hnkecs" path="res://combat/units/towers/barry/barry.gd" id="2_barry"]
+[ext_resource type="Texture2D" uid="uid://bdryucsq4gsx2" path="res://combat/units/towers/barry/barry-ph.png" id="3_hwlr8"]
+
+[node name="Tower" unique_id=292406050 instance=ExtResource("1_tower")]
+script = ExtResource("2_barry")
+
+[node name="Sprite2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="0" unique_id=1760484994]
+scale = Vector2(0.5, 0.5)
+texture = ExtResource("3_hwlr8")
+flip_h = true
+
+[node name="Polygon2D" parent="Body" parent_id_path=PackedInt32Array(574800299) index="1" unique_id=26351843]
+visible = false

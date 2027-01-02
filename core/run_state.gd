@@ -345,6 +345,7 @@ func restore_board_snapshot(board: Board, setup_controller: Node = null) -> Node
 					_restore_dictionary_property(placed, &"active_special_effects", entry.get("special_effects", {}))
 					_restore_dictionary_property(placed, &"applied_dish_upgrade_ids", entry.get("dish_upgrade_ids", {}))
 
+	board.normalize_tower_inventory()
 	board.selected_tower_index = clampi(saved_selected, -1, board.tower_inventory.size() - 1) if not board.tower_inventory.is_empty() else -1
 	board.tower_inventory_changed.emit(board.tower_inventory)
 
